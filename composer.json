@@ -28,7 +28,7 @@
         "ergebnis/composer-normalize": "^2.59.0",
         "mikey179/vfsstream": "^1.6.12",
         "phpbench/phpbench": "^1.7.1",
-        "phpstan/phpstan": "^2.3.7",
+        "phpstan/phpstan": "^2.4.0",
         "phpunit/phpunit": "^11.5.58",
         "rector/rector": "^2.9.2"
     },
