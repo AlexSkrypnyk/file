@@ -19,18 +19,20 @@ final class FileTaskTest extends UnitTestCase {
 
   protected string $testTmpDir;
 
-  #[\Override]
   protected function setUp(): void {
+    parent::setUp();
+
     $this->testTmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . uniqid('file_task_test_', TRUE);
     mkdir($this->testTmpDir, 0777, TRUE);
   }
 
-  #[\Override]
   protected function tearDown(): void {
     if (is_dir($this->testTmpDir)) {
       File::remove($this->testTmpDir);
     }
     File::clearDirectoryTasks();
+
+    parent::tearDown();
   }
 
   public function testAddTaskDirectory(): void {

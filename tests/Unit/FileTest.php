@@ -31,13 +31,13 @@ final class FileTest extends UnitTestCase {
 
   protected string $testTmpDir;
 
-  #[\Override]
   protected function setUp(): void {
+    parent::setUp();
+
     $this->testTmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . uniqid('file_test_', TRUE);
     mkdir($this->testTmpDir, 0777, TRUE);
   }
 
-  #[\Override]
   protected function tearDown(): void {
     File::resetSymlinkMode();
     File::resetFollowSymlinks();
@@ -45,6 +45,8 @@ final class FileTest extends UnitTestCase {
     if (is_dir($this->testTmpDir)) {
       File::remove($this->testTmpDir);
     }
+
+    parent::tearDown();
   }
 
   public function testCwd(): void {
