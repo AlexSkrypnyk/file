@@ -402,7 +402,7 @@ $replacer->replace($content, 0);
 | `docker_canary`        | `some/image:canary`                      | `some/image:__VERSION__`                  |
 | `gha_version`          | `actions/checkout@v4`                    | `actions/checkout@__VERSION__`            |
 | `node_version`         | `node-version: 20.1.0`                   | `node-version: __VERSION__`               |
-| `runner_image`         | `ubuntu-24.04`, `macos-15`               | `ubuntu-__VERSION__`, `macos-__VERSION__` |
+| `runner_image`         | `ubuntu-24.04`, `macos-latest`           | `ubuntu-__VERSION__`, `macos-__VERSION__` |
 | `semver`               | `1.2.3`, `v1.2.3-beta.1`, `^4.5.6@beta`  | `__VERSION__`                             |
 
 `semver` skips numbers with more than 3 dotted parts, so IPv4 addresses such as `172.17.0.1` and versions such as `1.2.3.4` stay as they are.

@@ -69,7 +69,7 @@ class Replacer implements ReplacerInterface {
     // Node version in workflows.
     $this->addReplacement(Replacement::create('node_version', '/(node-version:\s)(?:v)?\d+(?:\.\d+){0,2}(?:-[\w.-]+)?/', '${1}' . Replacement::VERSION));
     // GitHub Actions runner labels.
-    $this->addReplacement(Replacement::create('runner_image', '/\b(ubuntu|macos|windows)-\d+(?:\.\d+)?\b/', '${1}-' . Replacement::VERSION));
+    $this->addReplacement(Replacement::create('runner_image', '/\b(ubuntu|macos|windows)-(?:\d+(?:\.\d+)?|latest)\b/', '${1}-' . Replacement::VERSION));
     // Catch-all semver pattern. The lookarounds reject a match inside a
     // longer dotted number, so IPv4 addresses are left as is. A stability
     // flag starts with a letter, so an '@__HASH__' placeholder is kept.

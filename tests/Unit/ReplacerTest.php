@@ -324,10 +324,28 @@ final class ReplacerTest extends UnitTestCase {
       'os: [ubuntu-__VERSION__, windows-__VERSION__]',
       TRUE,
     ];
-    yield 'runner_image - latest, not replaced' => [
+    yield 'runner_image - ubuntu latest, replaced' => [
       'runner_image',
       'runs-on: ubuntu-latest',
-      'runs-on: ubuntu-latest',
+      'runs-on: ubuntu-__VERSION__',
+      TRUE,
+    ];
+    yield 'runner_image - macos latest, replaced' => [
+      'runner_image',
+      'runs-on: macos-latest',
+      'runs-on: macos-__VERSION__',
+      TRUE,
+    ];
+    yield 'runner_image - windows latest, replaced' => [
+      'runner_image',
+      'runs-on: windows-latest',
+      'runs-on: windows-__VERSION__',
+      TRUE,
+    ];
+    yield 'runner_image - other label after name, not replaced' => [
+      'runner_image',
+      'runs-on: ubuntu-arm',
+      'runs-on: ubuntu-arm',
       FALSE,
     ];
     yield 'runner_image - other name, not replaced' => [
@@ -481,7 +499,7 @@ final class ReplacerTest extends UnitTestCase {
     ];
     yield 'runner label latest' => [
       'runs-on: ubuntu-latest',
-      'runs-on: ubuntu-latest',
+      'runs-on: ubuntu-__VERSION__',
     ];
     yield 'constraint list of majors' => [
       '"drush/drush": "^12 || ^13 || ^14",',

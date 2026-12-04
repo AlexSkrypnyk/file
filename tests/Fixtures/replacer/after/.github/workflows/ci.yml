@@ -13,4 +13,4 @@ jobs:
         with:
           node-version: __VERSION__
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
