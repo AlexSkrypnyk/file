@@ -1,6 +1,9 @@
 services:
   app:
     image: nginx/nginx:1.21.0
+    environment:
+      WEBSERVER_HOST: 0.0.0.0
+      DOCKER_HOST_IP: 172.17.0.1
   db:
     image: mysql/mysql:8.0.30@sha256:a81bbbf8298c0fa03ea29cdc473d45769f953675a81bbbf8298c0fa03ea29cdc
   redis:

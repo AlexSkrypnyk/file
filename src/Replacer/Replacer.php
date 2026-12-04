@@ -27,7 +27,7 @@ class Replacer implements ReplacerInterface {
   /**
    * Maximum number of successful replacements before stopping (0 = unlimited).
    */
-  protected int $maxReplacements = 4;
+  protected int $maxReplacements = 0;
 
   /**
    * {@inheritdoc}
@@ -53,9 +53,13 @@ class Replacer implements ReplacerInterface {
     // Git commit hashes (prefixed with @).
     $this->addReplacement(Replacement::create('hash_at', '/@[a-fA-F0-9]{39,40}/', '@' . Replacement::HASH));
     // composer.json and package.json versions.
-    $this->addReplacement(Replacement::create('json_version', '/": "(?:\^|~|>=|<=)?\d+(?:\.\d+){0,2}(?:(?:-|@)[\w.-]+)?"/', '": "' . Replacement::VERSION . '"'));
-    // Docker images with digests (must be added before 'docker_tag').
-    $this->addReplacement(Replacement::create('docker_digest', '/([\w.-]+\/[\w.-]+:)(?:v)?\d+(?:\.\d+){0,2}(?:-[\w.-]+)?@sha256:[a-f0-9]{64}/', '${1}' . Replacement::VERSION));
+    $this->addReplacement(Replacement::create('json_version', '/"(\s*:\s*)"(?:\^|~|>=|<=)?\d+(?:\.\d+){0,2}(?:(?:-|@)[\w.-]+)?"/', '"${1}"' . Replacement::VERSION . '"'));
+    // composer.json and package.json constraint lists, such as "^1 || ^2".
+    $constraint = '(?:\^|~|>=|<=|!=|>|<|=)?v?\d+(?:\.(?:\d+|x|\*))*(?:-[\w.-]+)?(?:@\w+)?';
+    $this->addReplacement(Replacement::create('json_constraint_list', '/"(\s*:\s*)"' . $constraint . '(?:(?:\s*\|\|?\s*|\s*,\s*|\s+)' . $constraint . ')+"/', '"${1}"' . Replacement::VERSION . '"'));
+    // Docker image digests on any tag or on no tag (must be added before
+    // 'docker_tag', which then replaces a numeric tag).
+    $this->addReplacement(Replacement::create('docker_digest', '/@sha256:[a-f0-9]{64}/', '@' . Replacement::HASH));
     // Docker image tags.
     $this->addReplacement(Replacement::create('docker_tag', '/([\w.-]+\/[\w.-]+:)(?:v)?\d+(?:\.\d+){0,2}(?:-[\w.-]+)?/', '${1}' . Replacement::VERSION));
     // Docker canary tags.
@@ -64,8 +68,12 @@ class Replacer implements ReplacerInterface {
     $this->addReplacement(Replacement::create('gha_version', '/([\w.-]+\/[\w.-]+)@(?:v)?\d+(?:\.\d+){0,2}(?:-[\w.-]+)?/', '${1}@' . Replacement::VERSION));
     // Node version in workflows.
     $this->addReplacement(Replacement::create('node_version', '/(node-version:\s)(?:v)?\d+(?:\.\d+){0,2}(?:-[\w.-]+)?/', '${1}' . Replacement::VERSION));
-    // Catch-all semver pattern.
-    $this->addReplacement(Replacement::create('semver', '/(?:\^|~)?v?\d+\.\d+\.\d+(?:(?:-|@)[\w.-]+)?/'));
+    // GitHub Actions runner labels.
+    $this->addReplacement(Replacement::create('runner_image', '/\b(ubuntu|macos|windows)-(?:\d+(?:\.\d+)?|latest)\b/', '${1}-' . Replacement::VERSION));
+    // Catch-all semver pattern. The lookarounds reject a match inside a
+    // longer dotted number, so IPv4 addresses are left as is. A stability
+    // flag starts with a letter, so an '@__HASH__' placeholder is kept.
+    $this->addReplacement(Replacement::create('semver', '/(?<!\d\.)(?<!\d)(?:\^|~)?v?\d+\.\d+\.\d+(?!\.?\d)(?:-[\w.-]+|@[a-zA-Z][\w.-]*)?/'));
 
     return $this;
   }

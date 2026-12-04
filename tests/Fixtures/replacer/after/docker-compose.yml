@@ -1,7 +1,10 @@
 services:
   app:
     image: nginx/nginx:__VERSION__
+    environment:
+      WEBSERVER_HOST: 0.0.0.0
+      DOCKER_HOST_IP: 172.17.0.1
   db:
-    image: mysql/mysql:__VERSION__
+    image: mysql/mysql:__VERSION__@__HASH__
   redis:
     image: redis/redis:__VERSION__

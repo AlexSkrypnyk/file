@@ -16,6 +16,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 #[CoversClass(Replacement::class)]
 final class ReplacerTest extends UnitTestCase {
 
+  protected const string DIGEST = 'a81bbbf8298c0fa03ea29cdc473d45769f953675a81bbbf8298c0fa03ea29cdc';
+
   #[DataProvider('dataProviderVersionsPreset')]
   public function testVersionsPreset(string $name, string $input, string $expected, bool $expected_changed): void {
     $replacement = Replacer::create()->addVersionReplacements()->getReplacement($name);
@@ -124,11 +126,96 @@ final class ReplacerTest extends UnitTestCase {
       FALSE,
     ];
 
-    yield 'docker_digest - image with digest, replaced' => [
-      'docker_digest',
-      'image: nginx/nginx:1.21.0@sha256:a81bbbf8298c0fa03ea29cdc473d45769f953675a81bbbf8298c0fa03ea29cdc',
-      'image: nginx/nginx:__VERSION__',
+    yield 'json_constraint_list - or list, replaced' => [
+      'json_constraint_list',
+      '"drush/drush": "^12 || ^13 || ^14",',
+      '"drush/drush": "__VERSION__",',
       TRUE,
+    ];
+    yield 'json_constraint_list - full version part, replaced' => [
+      'json_constraint_list',
+      '"jangregor/phpstan-prophecy": "^1.0.2 || ^2",',
+      '"jangregor/phpstan-prophecy": "__VERSION__",',
+      TRUE,
+    ];
+    yield 'json_constraint_list - stability flag, replaced' => [
+      'json_constraint_list',
+      '"phpcompatibility/php-compatibility": "^9.3.5 || ^10@alpha",',
+      '"phpcompatibility/php-compatibility": "__VERSION__",',
+      TRUE,
+    ];
+    yield 'json_constraint_list - hyphenated prerelease, replaced' => [
+      'json_constraint_list',
+      '"some/package": "^1.2.3-beta-1 || ^2",',
+      '"some/package": "__VERSION__",',
+      TRUE,
+    ];
+    yield 'json_constraint_list - single pipe, replaced' => [
+      'json_constraint_list',
+      '"some/package": "^1.0|^2.0",',
+      '"some/package": "__VERSION__",',
+      TRUE,
+    ];
+    yield 'json_constraint_list - comma, replaced' => [
+      'json_constraint_list',
+      '"some/package": ">=1.0, <2.0",',
+      '"some/package": "__VERSION__",',
+      TRUE,
+    ];
+    yield 'json_constraint_list - space range, replaced' => [
+      'json_constraint_list',
+      '"php": ">=8.3 <9",',
+      '"php": "__VERSION__",',
+      TRUE,
+    ];
+    yield 'json_constraint_list - wildcard, replaced' => [
+      'json_constraint_list',
+      '"some/package": "1.x || 2.*",',
+      '"some/package": "__VERSION__",',
+      TRUE,
+    ];
+    yield 'json_constraint_list - single constraint, not replaced' => [
+      'json_constraint_list',
+      '"some/package": "^1.2.3",',
+      '"some/package": "^1.2.3",',
+      FALSE,
+    ];
+    yield 'json_constraint_list - license, not replaced' => [
+      'json_constraint_list',
+      '"license": "GPL-2.0-or-later",',
+      '"license": "GPL-2.0-or-later",',
+      FALSE,
+    ];
+    yield 'json_constraint_list - text with numbers, not replaced' => [
+      'json_constraint_list',
+      '"description": "Supports 2 or 3 sites",',
+      '"description": "Supports 2 or 3 sites",',
+      FALSE,
+    ];
+
+    yield 'docker_digest - numeric tag with digest, replaced' => [
+      'docker_digest',
+      'image: nginx/nginx:1.21.0@sha256:' . self::DIGEST,
+      'image: nginx/nginx:1.21.0@__HASH__',
+      TRUE,
+    ];
+    yield 'docker_digest - named tag with digest, replaced' => [
+      'docker_digest',
+      'image: selenium/standalone-chromium:latest@sha256:' . self::DIGEST,
+      'image: selenium/standalone-chromium:latest@__HASH__',
+      TRUE,
+    ];
+    yield 'docker_digest - no tag with digest, replaced' => [
+      'docker_digest',
+      'FROM mcr.microsoft.com/devcontainers/php@sha256:' . self::DIGEST,
+      'FROM mcr.microsoft.com/devcontainers/php@__HASH__',
+      TRUE,
+    ];
+    yield 'docker_digest - short digest, not replaced' => [
+      'docker_digest',
+      'image: nginx/nginx@sha256:a81bbbf',
+      'image: nginx/nginx@sha256:a81bbbf',
+      FALSE,
     ];
     yield 'docker_digest - image without digest, not replaced' => [
       'docker_digest',
@@ -213,6 +300,61 @@ final class ReplacerTest extends UnitTestCase {
       TRUE,
     ];
 
+    yield 'runner_image - ubuntu with minor, replaced' => [
+      'runner_image',
+      'runs-on: ubuntu-26.04',
+      'runs-on: ubuntu-__VERSION__',
+      TRUE,
+    ];
+    yield 'runner_image - macos, replaced' => [
+      'runner_image',
+      'runs-on: macos-15',
+      'runs-on: macos-__VERSION__',
+      TRUE,
+    ];
+    yield 'runner_image - windows, replaced' => [
+      'runner_image',
+      'runs-on: windows-2025',
+      'runs-on: windows-__VERSION__',
+      TRUE,
+    ];
+    yield 'runner_image - matrix list, replaced' => [
+      'runner_image',
+      'os: [ubuntu-24.04, windows-2022]',
+      'os: [ubuntu-__VERSION__, windows-__VERSION__]',
+      TRUE,
+    ];
+    yield 'runner_image - ubuntu latest, replaced' => [
+      'runner_image',
+      'runs-on: ubuntu-latest',
+      'runs-on: ubuntu-__VERSION__',
+      TRUE,
+    ];
+    yield 'runner_image - macos latest, replaced' => [
+      'runner_image',
+      'runs-on: macos-latest',
+      'runs-on: macos-__VERSION__',
+      TRUE,
+    ];
+    yield 'runner_image - windows latest, replaced' => [
+      'runner_image',
+      'runs-on: windows-latest',
+      'runs-on: windows-__VERSION__',
+      TRUE,
+    ];
+    yield 'runner_image - other label after name, not replaced' => [
+      'runner_image',
+      'runs-on: ubuntu-arm',
+      'runs-on: ubuntu-arm',
+      FALSE,
+    ];
+    yield 'runner_image - other name, not replaced' => [
+      'runner_image',
+      'runs-on: debian-12',
+      'runs-on: debian-12',
+      FALSE,
+    ];
+
     yield 'semver - basic version, replaced' => [
       'semver',
       'version 1.2.3',
@@ -255,6 +397,186 @@ final class ReplacerTest extends UnitTestCase {
       'version 1',
       FALSE,
     ];
+    yield 'semver - stability flag, replaced' => [
+      'semver',
+      'require ^4.5.6@beta here',
+      'require __VERSION__ here',
+      TRUE,
+    ];
+    yield 'semver - end of sentence, replaced' => [
+      'semver',
+      'Requires 1.2.3.',
+      'Requires __VERSION__.',
+      TRUE,
+    ];
+    yield 'semver - after filename and period, replaced' => [
+      'semver',
+      'download package.1.2.3.tgz',
+      'download package.__VERSION__.tgz',
+      TRUE,
+    ];
+    yield 'semver - IPv4 all zeros, not replaced' => [
+      'semver',
+      'WEBSERVER_HOST: 0.0.0.0',
+      'WEBSERVER_HOST: 0.0.0.0',
+      FALSE,
+    ];
+    yield 'semver - IPv4 loopback, not replaced' => [
+      'semver',
+      'webserver_host=127.0.0.1',
+      'webserver_host=127.0.0.1',
+      FALSE,
+    ];
+    yield 'semver - IPv4 quoted, not replaced' => [
+      'semver',
+      "'172.17.0.1'",
+      "'172.17.0.1'",
+      FALSE,
+    ];
+    yield 'semver - IPv4 multi-digit parts in URL, not replaced' => [
+      'semver',
+      'http://192.168.10.20:8080',
+      'http://192.168.10.20:8080',
+      FALSE,
+    ];
+    yield 'semver - 4-part version, not replaced' => [
+      'semver',
+      'build 1.2.3.4',
+      'build 1.2.3.4',
+      FALSE,
+    ];
+  }
+
+  #[DataProvider('dataProviderVersionReplacements')]
+  public function testVersionReplacements(string $input, string $expected): void {
+    $content = $input;
+
+    Replacer::create()->addVersionReplacements()->replace($content);
+
+    $this->assertSame($expected, $content);
+  }
+
+  public static function dataProviderVersionReplacements(): \Iterator {
+    yield 'image digest on named tag' => [
+      'image: selenium/standalone-chromium:latest@sha256:' . self::DIGEST,
+      'image: selenium/standalone-chromium:latest@__HASH__',
+    ];
+    yield 'image digest on numeric tag' => [
+      'image: ghcr.io/org/img-php8.3:5.3.0@sha256:' . self::DIGEST,
+      'image: ghcr.io/org/img-php8.3:__VERSION__@__HASH__',
+    ];
+    yield 'image digest on no tag' => [
+      'FROM mcr.microsoft.com/devcontainers/php@sha256:' . self::DIGEST,
+      'FROM mcr.microsoft.com/devcontainers/php@__HASH__',
+    ];
+    yield 'image digest on numeric tag of unqualified image' => [
+      'image: nginx:1.21.0@sha256:' . self::DIGEST,
+      'image: nginx:__VERSION__@__HASH__',
+    ];
+    yield 'compact JSON constraint' => [
+      '{"dep":"^1.2.3"}',
+      '{"dep":"__VERSION__"}',
+    ];
+    yield 'compact JSON constraint list' => [
+      '{"dep":"^1.0.2 || ^2"}',
+      '{"dep":"__VERSION__"}',
+    ];
+    yield 'image on named tag without digest' => [
+      'image: selenium/standalone-chromium:latest',
+      'image: selenium/standalone-chromium:latest',
+    ];
+    yield 'runner label ubuntu' => [
+      'runs-on: ubuntu-26.04',
+      'runs-on: ubuntu-__VERSION__',
+    ];
+    yield 'runner label macos' => [
+      'runs-on: macos-15',
+      'runs-on: macos-__VERSION__',
+    ];
+    yield 'runner label windows' => [
+      'runs-on: windows-2025',
+      'runs-on: windows-__VERSION__',
+    ];
+    yield 'runner label latest' => [
+      'runs-on: ubuntu-latest',
+      'runs-on: ubuntu-__VERSION__',
+    ];
+    yield 'constraint list of majors' => [
+      '"drush/drush": "^12 || ^13 || ^14",',
+      '"drush/drush": "__VERSION__",',
+    ];
+    yield 'constraint list of minors' => [
+      '"phpunit/phpunit": "^9.6 || ^10.5 || ^11",',
+      '"phpunit/phpunit": "__VERSION__",',
+    ];
+    yield 'constraint list with full version' => [
+      '"jangregor/phpstan-prophecy": "^1.0.2 || ^2",',
+      '"jangregor/phpstan-prophecy": "__VERSION__",',
+    ];
+    yield 'constraint list with stability flag' => [
+      '"phpcompatibility/php-compatibility": "^9.3.5 || ^10@alpha",',
+      '"phpcompatibility/php-compatibility": "__VERSION__",',
+    ];
+    yield 'constraint range' => [
+      '"php": ">=8.3 <9",',
+      '"php": "__VERSION__",',
+    ];
+    yield 'license' => [
+      '"license": "GPL-2.0-or-later",',
+      '"license": "GPL-2.0-or-later",',
+    ];
+    yield 'IPv4 all zeros' => [
+      'WEBSERVER_HOST: 0.0.0.0',
+      'WEBSERVER_HOST: 0.0.0.0',
+    ];
+    yield 'IPv4 loopback' => [
+      'webserver_host=127.0.0.1',
+      'webserver_host=127.0.0.1',
+    ];
+    yield 'IPv4 quoted' => [
+      "'172.17.0.1'",
+      "'172.17.0.1'",
+    ];
+    yield 'IPv4 in URL' => [
+      'http://192.168.10.20:8080',
+      'http://192.168.10.20:8080',
+    ];
+    yield 'semver in prose' => [
+      'Requires 1.2.3 or later.',
+      'Requires __VERSION__ or later.',
+    ];
+    yield 'semver with prerelease and stability flag' => [
+      'Tag v1.2.3-rc.1 and ^4.5.6@beta here',
+      'Tag __VERSION__ and __VERSION__ here',
+    ];
+    yield 'two-part version' => [
+      'php-version: 8.3',
+      'php-version: 8.3',
+    ];
+    yield 'major with stability flag' => [
+      'drupal-version: 11@beta',
+      'drupal-version: 11@beta',
+    ];
+    yield 'every kind of value in 1 file' => [
+      implode("\n", [
+        'runs-on: ubuntu-24.04',
+        'uses: actions/checkout@a81bbbf8298c0fa03ea29cdc473d45769f953675 # v4.2.0',
+        'node-version: 20.10.0',
+        'image: selenium/standalone-chromium:latest@sha256:' . self::DIGEST,
+        '"drush/drush": "^12 || ^13",',
+        '"php": "^8.3",',
+        'Requires 1.2.3 or later.',
+      ]),
+      implode("\n", [
+        'runs-on: ubuntu-__VERSION__',
+        'uses: actions/checkout@__HASH__ # __VERSION__',
+        'node-version: __VERSION__',
+        'image: selenium/standalone-chromium:latest@__HASH__',
+        '"drush/drush": "__VERSION__",',
+        '"php": "__VERSION__",',
+        'Requires __VERSION__ or later.',
+      ]),
+    ];
   }
 
   public function testCreate(): void {
@@ -267,7 +589,7 @@ final class ReplacerTest extends UnitTestCase {
   public function testMaxReplacementsDefault(): void {
     $replacer = Replacer::create();
 
-    $this->assertSame(4, $replacer->getMaxReplacements());
+    $this->assertSame(0, $replacer->getMaxReplacements());
   }
 
   public function testSetMaxReplacements(): void {

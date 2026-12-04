@@ -1,9 +1,12 @@
 {
   "name": "test/package",
   "version": "__VERSION__",
+  "license": "GPL-2.0-or-later",
   "require": {
     "php": "__VERSION__",
     "some/package": "__VERSION__",
-    "another/lib": "__VERSION__"
+    "another/lib": "__VERSION__",
+    "drush/drush": "__VERSION__",
+    "jangregor/phpstan-prophecy": "__VERSION__"
   }
 }

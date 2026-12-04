@@ -21,7 +21,11 @@ interface ReplacerInterface {
    * Add version normalization replacement patterns.
    *
    * Adds preset patterns for normalizing semver versions, git hashes,
-   * SRI integrity hashes, Docker image tags, GitHub Actions versions, etc.
+   * SRI integrity hashes, Docker image tags and digests, GitHub Actions
+   * versions and runner labels, JSON version constraints, etc.
+   *
+   * Rules run in the order they are added. With a replacement limit set,
+   * rules after the limit is reached do not run.
    *
    * @return static
    *   The replacer instance for chaining.
@@ -83,8 +87,10 @@ interface ReplacerInterface {
   /**
    * Set the maximum number of successful replacements before stopping.
    *
+   * The limit counts rules that matched, not individual matches.
+   *
    * @param int $max
-   *   Maximum replacements (0 = unlimited).
+   *   Maximum replacements (0 = unlimited, the default).
    *
    * @return static
    *   The replacer instance for chaining.

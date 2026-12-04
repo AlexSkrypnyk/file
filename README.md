@@ -347,9 +347,7 @@ use AlexSkrypnyk\File\Replacer\Replacement;
 use AlexSkrypnyk\File\Replacer\Replacer;
 
 // Use preset version patterns.
-$replacer = Replacer::create()
-  ->addVersionReplacements()
-  ->setMaxReplacements(0);
+$replacer = Replacer::create()->addVersionReplacements();
 
 $replacer->replaceInDir($directory);
 
@@ -372,13 +370,15 @@ $replacer->replaceInDir($directory);
 
 #### Replacement Limit
 
-A replacer stops after **4 rules have matched**. The limit counts rules, not individual matches, so a rule that fires is counted once no matter how many occurrences it rewrites.
+By default, a replacer applies every rule. To stop after a number of rules have matched, set a limit. The limit counts rules, not individual matches: a rule that fires counts once, however many occurrences it rewrites.
 
-This default matters most with `addVersionReplacements()`, which registers 12 rules: on content that triggers more than four of them, the later rules never run. Call `setMaxReplacements(0)` to lift the limit, or pass a per-call override to `replace()`:
+After the limit is reached, the remaining rules are skipped without a warning. `addVersionReplacements()` registers 14 rules, so with a limit the result depends on how many kinds of value a file holds. Keep the limit at `0` (unlimited) for the version preset.
+
+To set a limit, call `setMaxReplacements()` or pass a per-call override to `replace()`:
 
 ```php
-// Apply every rule that matches.
-$replacer->setMaxReplacements(0);
+// Stop after 2 rules have matched.
+$replacer->setMaxReplacements(2);
 
 // Or override the limit for a single call.
 $replacer->replace($content, 0);
@@ -386,7 +386,7 @@ $replacer->replace($content, 0);
 
 #### Version Patterns Preset
 
-`addVersionReplacements()` adds the following rules, in this order. Rules are applied in the order they were added, so `docker_digest` is registered before `docker_tag` to claim digest-pinned images first.
+`addVersionReplacements()` adds the following rules, in this order. Rules are applied in the order they were added, so the specific rules run before the catch-all `semver`. `docker_digest` runs before `docker_tag`, so `library/nginx:1.21.0@sha256:<64-hex>` becomes `library/nginx:__VERSION__@__HASH__`.
 
 | Name                   | Example input                            | Output                                    |
 |------------------------|------------------------------------------|-------------------------------------------|
@@ -396,12 +396,16 @@ $replacer->replace($content, 0);
 | `hash_anchor`          | `repo#<40-hex>`                          | `repo#__HASH__`                           |
 | `hash_at`              | `repo@<40-hex>`                          | `repo@__HASH__`                           |
 | `json_version`         | `"dep": "^1.2.3"`                        | `"dep": "__VERSION__"`                    |
-| `docker_digest`        | `library/nginx:1.21.0@sha256:<64-hex>`   | `library/nginx:__VERSION__`               |
+| `json_constraint_list` | `"dep": "^1.0.2 \|\| ^2"`, `">=8.3 <9"`  | `"dep": "__VERSION__"`                    |
+| `docker_digest`        | `library/nginx:latest@sha256:<64-hex>`   | `library/nginx:latest@__HASH__`           |
 | `docker_tag`           | `library/nginx:1.21.0`                   | `library/nginx:__VERSION__`               |
 | `docker_canary`        | `some/image:canary`                      | `some/image:__VERSION__`                  |
 | `gha_version`          | `actions/checkout@v4`                    | `actions/checkout@__VERSION__`            |
 | `node_version`         | `node-version: 20.1.0`                   | `node-version: __VERSION__`               |
-| `semver`               | `1.2.3`, `v1.2.3-beta.1`                 | `__VERSION__`                             |
+| `runner_image`         | `ubuntu-24.04`, `macos-latest`           | `ubuntu-__VERSION__`, `macos-__VERSION__` |
+| `semver`               | `1.2.3`, `v1.2.3-beta.1`, `^4.5.6@beta`  | `__VERSION__`                             |
+
+`semver` skips numbers with more than 3 dotted parts, so IPv4 addresses such as `172.17.0.1` and versions such as `1.2.3.4` stay as they are.
 
 The `__VERSION__`, `__HASH__` and `__INTEGRITY__` placeholders are the `ReplacementInterface::VERSION`, `HASH` and `INTEGRITY` constants.
 
@@ -412,16 +416,15 @@ Add exclusions to prevent specific matches from being replaced:
 ```php
 $replacer = Replacer::create()
   ->addVersionReplacements()
-  ->setMaxReplacements(0)
   // Do not replace 0.0.x versions.
   ->addExclusions(['/^0\.0\./'], 'semver');
 
 // Or add exclusions to every rule.
-$replacer->addExclusions(['127.0.0.1']);
+$replacer->addExclusions(['1.0.0']);
 
 // Exclusions can be:
 // - Regex patterns: '/^0\./'
-// - Exact strings: '127.0.0.1'
+// - Exact strings: '1.0.0'
 // - Callbacks: fn(string $match): bool => $match === '9.9.9'
 ```
 
@@ -438,9 +441,7 @@ $replacer = Replacer::create()
   )
   ->addReplacement(
     Replacement::create('timestamp', '/\d{10}/', '__TIMESTAMP__')
-  )
-  // 0 = unlimited replacements.
-  ->setMaxReplacements(0);
+  );
 
 $replacer->replaceInDir($directory, ['/path/to/ignore']);
 ```
