@@ -451,6 +451,18 @@ final class ReplacerTest extends UnitTestCase {
       'FROM mcr.microsoft.com/devcontainers/php@sha256:' . self::DIGEST,
       'FROM mcr.microsoft.com/devcontainers/php@__HASH__',
     ];
+    yield 'image digest on numeric tag of unqualified image' => [
+      'image: nginx:1.21.0@sha256:' . self::DIGEST,
+      'image: nginx:__VERSION__@__HASH__',
+    ];
+    yield 'compact JSON constraint' => [
+      '{"dep":"^1.2.3"}',
+      '{"dep":"__VERSION__"}',
+    ];
+    yield 'compact JSON constraint list' => [
+      '{"dep":"^1.0.2 || ^2"}',
+      '{"dep":"__VERSION__"}',
+    ];
     yield 'image on named tag without digest' => [
       'image: selenium/standalone-chromium:latest',
       'image: selenium/standalone-chromium:latest',
