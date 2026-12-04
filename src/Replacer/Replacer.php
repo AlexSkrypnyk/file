@@ -72,7 +72,7 @@ class Replacer implements ReplacerInterface {
     $this->addReplacement(Replacement::create('runner_image', '/\b(ubuntu|macos|windows)-\d+(?:\.\d+)?\b/', '${1}-' . Replacement::VERSION));
     // Catch-all semver pattern. The lookarounds reject a match inside a
     // longer dotted number, so IPv4 addresses are left as is.
-    $this->addReplacement(Replacement::create('semver', '/(?<![\d.])(?:\^|~)?v?\d+\.\d+\.\d+(?!\.?\d)(?:(?:-|@)[\w.-]+)?/'));
+    $this->addReplacement(Replacement::create('semver', '/(?<!\d\.)(?<!\d)(?:\^|~)?v?\d+\.\d+\.\d+(?!\.?\d)(?:(?:-|@)[\w.-]+)?/'));
 
     return $this;
   }

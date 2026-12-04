@@ -391,6 +391,12 @@ final class ReplacerTest extends UnitTestCase {
       'Requires __VERSION__.',
       TRUE,
     ];
+    yield 'semver - after filename and period, replaced' => [
+      'semver',
+      'download package.1.2.3.tgz',
+      'download package.__VERSION__.tgz',
+      TRUE,
+    ];
     yield 'semver - IPv4 all zeros, not replaced' => [
       'semver',
       'WEBSERVER_HOST: 0.0.0.0',
