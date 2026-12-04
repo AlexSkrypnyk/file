@@ -144,6 +144,12 @@ final class ReplacerTest extends UnitTestCase {
       '"phpcompatibility/php-compatibility": "__VERSION__",',
       TRUE,
     ];
+    yield 'json_constraint_list - hyphenated prerelease, replaced' => [
+      'json_constraint_list',
+      '"some/package": "^1.2.3-beta-1 || ^2",',
+      '"some/package": "__VERSION__",',
+      TRUE,
+    ];
     yield 'json_constraint_list - single pipe, replaced' => [
       'json_constraint_list',
       '"some/package": "^1.0|^2.0",',

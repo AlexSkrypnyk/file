@@ -55,7 +55,7 @@ class Replacer implements ReplacerInterface {
     // composer.json and package.json versions.
     $this->addReplacement(Replacement::create('json_version', '/": "(?:\^|~|>=|<=)?\d+(?:\.\d+){0,2}(?:(?:-|@)[\w.-]+)?"/', '": "' . Replacement::VERSION . '"'));
     // composer.json and package.json constraint lists, such as "^1 || ^2".
-    $constraint = '(?:\^|~|>=|<=|!=|>|<|=)?v?\d+(?:\.(?:\d+|x|\*))*(?:-[\w.]+)?(?:@\w+)?';
+    $constraint = '(?:\^|~|>=|<=|!=|>|<|=)?v?\d+(?:\.(?:\d+|x|\*))*(?:-[\w.-]+)?(?:@\w+)?';
     $this->addReplacement(Replacement::create('json_constraint_list', '/": "' . $constraint . '(?:(?:\s*\|\|?\s*|\s*,\s*|\s+)' . $constraint . ')+"/', '": "' . Replacement::VERSION . '"'));
     // Docker image digests on any tag or on no tag (must be added before
     // 'docker_tag', which then replaces a numeric tag).
