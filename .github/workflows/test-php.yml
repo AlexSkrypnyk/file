@@ -9,19 +9,12 @@ on:
       - main
       - 'feature/**'
   workflow_dispatch:
-    inputs:
-      enable_terminal:
-        type: boolean
-        description: 'Enable terminal session.'
-        required: false
-        default: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   test-php:
-    name: PHP ${{ matrix.php-versions }}, Deps ${{ matrix.deps }}${{ matrix.symfony && format(', Symfony {0}', matrix.symfony) || '' }}, ${{ matrix.os == 'windows-latest' && 'Windows' || 'Linux' }}
+    name: PHP ${{ matrix.php-versions }}, Deps ${{ matrix.deps }}${{ matrix.symfony && format(', Symfony {0}', matrix.symfony) || '' }}, ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
 
     permissions:
@@ -36,7 +29,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ['ubuntu-latest', 'windows-latest']
-        php-versions: ['8.3', '8.4', '8.5']
+        php-versions: ['8.3', '8.4', '8.5', '8.6']
         deps: ['normal', 'lowest']
         # An empty default makes the Symfony include below a separate job
         # instead of extending the 8.4 / lowest combination.
@@ -86,9 +79,9 @@ jobs:
       - name: Install dependencies
         run: |
           if [[ "${{ matrix.deps }}" == "lowest" ]]; then
-            composer update --prefer-lowest --prefer-stable ${{ matrix.symfony && format('--with symfony/filesystem:^{0}', matrix.symfony) || '' }} ${{ matrix.php-versions == '8.5' && '--ignore-platform-reqs' || '' }}
+            composer update --no-scripts --prefer-lowest --prefer-stable ${{ matrix.symfony && format('--with symfony/filesystem:^{0}', matrix.symfony) || '' }} ${{ (matrix.php-versions == '8.5' || matrix.php-versions == '8.6') && '--ignore-platform-req=php+' || '' }}
           else
-            composer install ${{ matrix.php-versions == '8.5' && '--ignore-platform-reqs' || '' }}
+            composer install --no-scripts ${{ (matrix.php-versions == '8.5' || matrix.php-versions == '8.6') && '--ignore-platform-req=php+' || '' }}
           fi
 
       - name: Validate composer.json
@@ -121,9 +114,12 @@ jobs:
 
       - name: Post coverage summary as PR comment
         if: matrix.primary && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: marocchino/sticky-pull-request-comment@70d2764d1a7d5d9560b100cbea0077fc8f633987 # v3
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3
         with:
+          header: coverage-php
           message: |
+            **PHP code coverage**
+
             ```
             ${{ env.COVERAGE_CONTENT }}
             ```
@@ -156,8 +152,3 @@ jobs:
           fail_ci_if_error: true
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-
-      - name: Setup tmate session
-        if: ${{ !cancelled() && github.event.inputs.enable_terminal }}
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3
-        timeout-minutes: 30
