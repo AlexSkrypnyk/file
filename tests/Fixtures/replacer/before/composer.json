@@ -1,9 +1,12 @@
 {
   "name": "test/package",
   "version": "1.2.3",
+  "license": "GPL-2.0-or-later",
   "require": {
     "php": "^8.2",
     "some/package": "^2.0.0",
-    "another/lib": "~1.5.0"
+    "another/lib": "~1.5.0",
+    "drush/drush": "^12 || ^13",
+    "jangregor/phpstan-prophecy": "^1.0.2 || ^2"
   }
 }

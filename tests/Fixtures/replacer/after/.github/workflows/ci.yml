@@ -2,10 +2,15 @@ name: CI
 on: [push]
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-__VERSION__
+    services:
+      selenium:
+        image: selenium/standalone-chromium:latest@__HASH__
     steps:
       - uses: actions/checkout@__HASH__ # __VERSION__
       - uses: actions/setup-node@__VERSION__
       - uses: shivammathur/setup-php@__VERSION__
         with:
           node-version: __VERSION__
+  lint:
+    runs-on: ubuntu-latest
