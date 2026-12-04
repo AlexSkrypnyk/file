@@ -7,11 +7,11 @@ namespace AlexSkrypnyk\File\Tests\Unit;
 use AlexSkrypnyk\File\File;
 use AlexSkrypnyk\File\Testing\FileAssertionsTrait;
 use PHPUnit\Framework\AssertionFailedError;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(FileAssertionsTrait::class)]
+#[CoversTrait(FileAssertionsTrait::class)]
 final class FileAssertionsTraitTest extends TestCase {
 
   use FileAssertionsTrait;
