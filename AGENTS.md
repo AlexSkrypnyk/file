@@ -253,3 +253,8 @@ It needs GitHub CLI (`gh`) and a token in `SCAFFOLD_GITHUB_TOKEN`; it never
 uses the logged-in `gh` account. It leaves the project files untouched. Add
 `--dry-run` to print the changes without making them, and run with `--help`
 for the section options.
+
+Pass `--no-github-ruleset` unless asked to rebuild the `main` ruleset. Its
+required checks include `codecov/patch` and `codecov/project`, and the ruleset
+section keeps GitHub Actions checks only. After a job is added or renamed,
+edit the required checks under **Settings > Rules > Rulesets** instead.

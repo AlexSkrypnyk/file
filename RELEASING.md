@@ -32,8 +32,10 @@ The Scaffold GitHub setup applies the settings that make a tag trustworthy:
 To apply them, run the following command from the project root with a GitHub token in `SCAFFOLD_GITHUB_TOKEN`. Run it with `--dry-run` first to preview the changes:
 
 ```bash
-curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
+curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github --no-github-ruleset
 ```
+
+Keep `--no-github-ruleset`: the `main` ruleset requires the Codecov checks, and that section of the command keeps GitHub Actions checks only.
 
 ## Change the release process
 
