@@ -164,8 +164,8 @@ composer install
 
 ### Writing Tests
 
-Tests run on PHPUnit 12, and the `lowest` CI legs run them on PHPUnit 11. Use
-features both versions support:
+Tests run on PHPUnit 13 on PHP 8.4+ and on PHPUnit 12 on PHP 8.3, and the
+`lowest` CI legs run them on PHPUnit 11. Use features all 3 versions support:
 
 - Coverage attributes: `#[CoversClass(ClassName::class)]`
 - Test attributes: `#[Test]` (optional, using `test` prefix is also fine)
@@ -200,11 +200,6 @@ Key workflows:
 - `.github/workflows/audit.yml` - OpenSSF Scorecard on pushes to `main`, weekly and on branch protection changes; CodeQL and Semgrep (`p/php`) on every push and pull request. Results appear under **Security > Code scanning**.
 - `.github/workflows/draft-release-notes.yml` - keeps the Release Drafter draft up to date on every push to `main`.
 - `.github/workflows/update-dependencies.yml` - runs Renovate on demand; needs the `RENOVATE_TOKEN` secret.
-
-Composer and Renovate both wait 7 days before taking a new dependency
-version (`config.policy.cooldown` and `minimumReleaseAge`). Keep every
-`composer.json` constraint at a version older than 7 days, or `composer
-install` fails to resolve.
 
 ## Releasing
 
