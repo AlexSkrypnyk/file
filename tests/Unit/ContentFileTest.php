@@ -15,17 +15,19 @@ final class ContentFileTest extends UnitTestCase {
 
   protected string $testTmpDir;
 
-  #[\Override]
   protected function setUp(): void {
+    parent::setUp();
+
     $this->testTmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . uniqid('content_file_test_', TRUE);
     mkdir($this->testTmpDir, 0777, TRUE);
   }
 
-  #[\Override]
   protected function tearDown(): void {
     if (is_dir($this->testTmpDir)) {
       File::remove($this->testTmpDir);
     }
+
+    parent::tearDown();
   }
 
   public function testGetContentLoadsFromFile(): void {

@@ -7,10 +7,10 @@ namespace AlexSkrypnyk\File\Tests\Unit;
 use AlexSkrypnyk\File\File;
 use AlexSkrypnyk\File\Testing\DirectoryAssertionsTrait;
 use PHPUnit\Framework\AssertionFailedError;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(DirectoryAssertionsTrait::class)]
+#[CoversTrait(DirectoryAssertionsTrait::class)]
 final class DirectoryAssertionsTraitTest extends TestCase {
 
   use DirectoryAssertionsTrait;

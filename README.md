@@ -14,6 +14,10 @@
 ![GitHub release (latest by date)](https://img.shields.io/github/v/release/AlexSkrypnyk/file)
 ![LICENSE](https://img.shields.io/github/license/AlexSkrypnyk/file)
 ![Renovate](https://img.shields.io/badge/renovate-enabled-green?logo=renovatebot)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/AlexSkrypnyk/file/badge)](https://scorecard.dev/viewer/?uri=github.com/AlexSkrypnyk/file)
+<!-- To show the OpenSSF Best Practices badge, register the project at https://www.bestpractices.dev, replace PROJECT_ID with its ID and move the badge out of this comment.
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/PROJECT_ID/badge)](https://www.bestpractices.dev/projects/PROJECT_ID)
+-->
 
 </div>
 
@@ -40,6 +44,7 @@
     - [Directory Assertions Trait](#directory-assertions-trait)
     - [File Assertions Trait](#file-assertions-trait)
 - [Contributing](#contributing)
+- [Security](#security)
 - [Updating](#updating)
 
 ## Installation
@@ -460,7 +465,7 @@ By default, `File` builds a fresh `Replacer` for each call so replacements never
 
 ### Assertion Traits
 
-The library includes PHPUnit traits for testing files and directories. They are compatible with PHPUnit 11.
+The library includes PHPUnit traits for testing files and directories. They're compatible with PHPUnit 11 and 12.
 
 #### Directory Assertions Trait
 
@@ -607,7 +612,11 @@ Both traits can be used together in the same test class when a test needs file a
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local development setup and the linting, testing and benchmarking commands.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local development setup and the linting, testing and benchmarking commands. [`RELEASING.md`](RELEASING.md) lists the steps to release a version.
+
+## Security
+
+To report a vulnerability privately, follow [`SECURITY.md`](SECURITY.md). It also lists the versions that get security fixes.
 
 ## Updating
 

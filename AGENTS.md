@@ -164,7 +164,8 @@ composer install
 
 ### Writing Tests
 
-Tests should use PHPUnit 11 features:
+Tests run on PHPUnit 12, and the `lowest` CI legs run them on PHPUnit 11. Use
+features both versions support:
 
 - Coverage attributes: `#[CoversClass(ClassName::class)]`
 - Test attributes: `#[Test]` (optional, using `test` prefix is also fine)
@@ -179,9 +180,13 @@ directories.
 GitHub Actions workflows test across:
 
 - Operating systems: Linux (`ubuntu-latest`) and Windows (`windows-latest`);
-  job names end with the OS
-- PHP versions: 8.3, 8.4, 8.5
-- Dependency sets: `normal` and `lowest`
+  job names end with the OS, for example
+  `PHP 8.4, Deps lowest, Symfony 8, ubuntu-latest`
+- PHP versions: 8.3, 8.4, 8.5, 8.6; 8.5 and 8.6 install with
+  `--ignore-platform-req=php+`
+- Dependency sets: `normal` and `lowest`, installed with `--no-scripts`
+- Every workflow starts from `permissions: {}` and grants each job only what
+  it needs
 - Symfony: 7.4 on PHP 8.3 and on `lowest`, 8.x on PHP 8.4+ `normal`, plus
   1 PHP 8.4 / `lowest` leg pinned to `symfony/filesystem` 8.x
 - The Symfony 8.x `lowest` leg runs on Linux only
@@ -192,6 +197,21 @@ Key workflows:
 
 - `.github/workflows/test-php.yml` - PHP testing
 - `.github/workflows/benchmark-php.yml` - PHPBench. On a pull request it checks out the base and head revisions into `base/` and `head/`, measures both with one toolchain on one runner, and fails when a subject gets slower by more than 15%. On a push to `main` it measures the merged revision alone and replaces the table on the `Performance benchmarks` issue. Nothing is stored between runs, so there is no baseline to refresh. Benchmarks run without xdebug or pcov so timings are not distorted.
+- `.github/workflows/audit.yml` - OpenSSF Scorecard on pushes to `main`, weekly and on branch protection changes; CodeQL and Semgrep (`p/php`) on every push and pull request. Results appear under **Security > Code scanning**.
+- `.github/workflows/draft-release-notes.yml` - keeps the Release Drafter draft up to date on every push to `main`.
+- `.github/workflows/update-dependencies.yml` - runs Renovate on demand; needs the `RENOVATE_TOKEN` secret.
+
+Composer and Renovate both wait 7 days before taking a new dependency
+version (`config.policy.cooldown` and `minimumReleaseAge`). Keep every
+`composer.json` constraint at a version older than 7 days, or `composer
+install` fails to resolve.
+
+## Releasing
+
+`RELEASING.md` describes how to release the project: a release starts by
+publishing the Release Drafter draft on the **Releases** page with a bare
+version tag such as `1.2.3` on `main`. When asked to release a version, follow
+it. Update it in the same change as any release workflow.
 
 
 ## Updating from the template
@@ -218,3 +238,23 @@ invoke it:
 
 The skill directory is fetched on demand and is git-ignored - it is not
 committed to the project.
+
+## Configure the GitHub repository
+
+When you are asked to configure the project's GitHub repository (settings,
+labels, security settings or rulesets), run the following command in the
+project root:
+
+```bash
+curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github
+```
+
+It needs GitHub CLI (`gh`) and a token in `SCAFFOLD_GITHUB_TOKEN`; it never
+uses the logged-in `gh` account. It leaves the project files untouched. Add
+`--dry-run` to print the changes without making them, and run with `--help`
+for the section options.
+
+Pass `--no-github-ruleset` unless asked to rebuild the `main` ruleset. Its
+required checks include `codecov/patch` and `codecov/project`, and the ruleset
+section keeps GitHub Actions checks only. After a job is added or renamed,
+edit the required checks under **Settings > Rules > Rulesets** instead.

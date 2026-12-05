@@ -9,6 +9,8 @@ on:
       - main
       - 'feature/**'
 
+permissions: {}
+
 jobs:
   benchmark-php:
     runs-on: ubuntu-latest
@@ -47,7 +49,7 @@ jobs:
           coverage: none
 
       - name: Install dependencies
-        run: composer install --working-dir=head
+        run: composer install --no-scripts --working-dir=head
 
       # One toolchain measures both revisions, so the comparison reflects the
       # change to 'src' rather than a difference between two dependency trees.
@@ -84,7 +86,7 @@ jobs:
           coverage: none
 
       - name: Install dependencies
-        run: composer install
+        run: composer install --no-scripts
 
       # The pull request already gated this code, so the merged revision is
       # measured on its own and recorded rather than compared again.

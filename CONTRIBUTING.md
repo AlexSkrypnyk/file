@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for considering a contribution to this project. This guide covers setting up a local environment, running the linting and tests, and running the benchmarks.
+Thank you for considering a contribution to this project. This guide covers setting up a local environment, running the linting and tests, and running the benchmarks. To release a version, follow [`RELEASING.md`](RELEASING.md).
 
 ## Local setup
 
@@ -70,3 +70,19 @@ Reports are written to `.logs/performance-report.*` as JSON, CSV and HTML.
 composer reset
 composer install
 ```
+
+## Submit a change
+
+Follow these rules for every pull request:
+
+- Open the pull request against `main`.
+- Add tests with every feature and every bug fix. A test for a bug fix fails without the fix.
+- Make every check on the pull request pass. The `main` branch ruleset blocks the merge until they do.
+
+The checks come from these workflows:
+
+- `Test PHP`
+- `Benchmark PHP`
+- `Audit`, which scans the code with CodeQL and Semgrep
+
+To report a security issue, follow [`SECURITY.md`](SECURITY.md) instead of opening a pull request.
