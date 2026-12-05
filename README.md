@@ -465,7 +465,7 @@ By default, `File` builds a fresh `Replacer` for each call so replacements never
 
 ### Assertion Traits
 
-The library includes PHPUnit traits for testing files and directories. They're compatible with PHPUnit 11 and 12.
+The library includes PHPUnit traits for testing files and directories. They're compatible with PHPUnit 11, 12 and 13.
 
 #### Directory Assertions Trait
 
