@@ -31,7 +31,7 @@
         "phpbench/phpbench": "^1.7.1",
         "phpstan/phpstan": "^2.4.0",
         "phpunit/phpunit": "^11.5.58 || ^12.5.47 || ^13.5.1",
-        "rector/rector": "^2.9.3"
+        "rector/rector": "^2.9.4"
     },
     "suggest": {
         "phpunit/phpunit": "Required for using FileAssertionsTrait and DirectoryAssertionsTrait (^11, ^12 or ^13)"
