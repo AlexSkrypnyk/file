@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for considering a contribution to this project. This guide covers setting up a local environment, running the linting and tests, and running the benchmarks. To release a version, follow [`RELEASING.md`](RELEASING.md).
+Thank you for considering a contribution to this project. This guide covers setting up a local environment, running the linting, tests and benchmarks and updating the scaffold. To release a version, follow [`RELEASING.md`](RELEASING.md).
 
 ## Local setup
 
@@ -12,7 +12,7 @@ composer install
 
 ## Linting
 
-`composer lint` runs PHP_CodeSniffer, PHPStan at level 9, and Rector in dry-run mode. CI fails on any violation unless the `CI_LINT_IGNORE_FAILURE` repository variable is set to `1`, which makes the lint step non-blocking. The test step has the same escape hatch in `CI_TEST_IGNORE_FAILURE`.
+`composer lint` runs PHP_CodeSniffer, PHPStan at level 9 and Rector in dry-run mode. CI fails on any violation unless the `CI_LINT_IGNORE_FAILURE` repository variable is set to `1`, which makes the lint step non-blocking. The test step has the same escape hatch in `CI_TEST_IGNORE_FAILURE`.
 
 ```bash
 composer lint
@@ -37,11 +37,11 @@ Run a single file or a single test method with PHPUnit directly:
 
 ## Benchmarking
 
-`composer benchmark` runs PHPBench once and reports the timings. There is no stored baseline: a comparison measures both revisions on the machine it runs on, because the spread between two hosts is several times larger than the change most benchmarks are meant to detect.
+`composer benchmark` runs PHPBench once and reports the timings. A comparison measures both revisions on the machine it runs on, so there's no stored baseline. The spread between 2 hosts is several times larger than the change most benchmarks are meant to detect.
 
-`composer benchmark-compare` measures two checkouts back to back and asserts that no subject in the head one got slower by more than the threshold, which defaults to 15%.
+`composer benchmark-compare` measures 2 checkouts back to back and asserts that no subject in the head one got slower by more than the threshold, which defaults to 15%.
 
-Give the two checkouts names of the same length and the same toolchain. A subject that resolves against the working directory pays for every character of that path, so a name 20 characters longer costs about as much as four extra directory levels, and the run would report that as a difference between the revisions. The script warns when the two paths differ in length.
+Give the 2 checkouts names of the same length and the same toolchain. A subject that resolves against the working directory pays for every character of that path. A name 20 characters longer costs about as much as 4 extra directory levels, and the run reports that cost as a difference between the revisions. The script warns when the 2 paths differ in length.
 
 ```bash
 composer benchmark
@@ -70,6 +70,10 @@ Reports are written to `.logs/performance-report.*` as JSON, CSV and HTML.
 composer reset
 composer install
 ```
+
+## Update the scaffold
+
+This project was generated from the [Scaffold](https://getscaffold.dev/) template. To pull the template's latest CI workflows, linting and test configuration and docs, ask Claude Code to "update scaffold". [`AGENTS.md`](AGENTS.md#updating-from-the-template) lists the steps it follows.
 
 ## Submit a change
 
