@@ -8,6 +8,7 @@ use AlexSkrypnyk\File\File;
 use AlexSkrypnyk\File\Testing\DirectoryAssertionsTrait;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\CoversTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversTrait(DirectoryAssertionsTrait::class)]
@@ -392,6 +393,23 @@ final class DirectoryAssertionsTraitTest extends TestCase {
 
     $this->assertDirectoryNotContainsWord($this->testTmpDir, 'path/to/nonexistent');
     $this->addToAssertionCount(1);
+  }
+
+  #[DataProvider('dataProviderAssertionCountedOnSuccess')]
+  public function testAssertionCountedOnSuccess(string $method, string $needle): void {
+    file_put_contents($this->testTmpDir . DIRECTORY_SEPARATOR . 'file.txt', 'present word');
+    $before = $this->numberOfAssertionsPerformed();
+
+    $this->{$method}($this->testTmpDir, $needle);
+
+    $this->assertSame($before + 1, $this->numberOfAssertionsPerformed());
+  }
+
+  public static function dataProviderAssertionCountedOnSuccess(): \Iterator {
+    yield 'contains string' => ['assertDirectoryContainsString', 'present'];
+    yield 'not contains string' => ['assertDirectoryNotContainsString', 'absent'];
+    yield 'contains word' => ['assertDirectoryContainsWord', 'word'];
+    yield 'not contains word' => ['assertDirectoryNotContainsWord', 'absent'];
   }
 
 }

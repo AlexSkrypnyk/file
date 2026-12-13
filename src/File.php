@@ -62,19 +62,21 @@ class File {
    */
   public static function cwd(): string {
     $current_dir = getcwd();
+
     if ($current_dir === FALSE) {
       // @codeCoverageIgnoreStart
       throw new FileException('Unable to determine current working directory.');
       // @codeCoverageIgnoreEnd
     }
+
     return static::absolute($current_dir);
   }
 
   /**
-   * Replacement for PHP's `realpath` resolves non-existing paths.
+   * Resolve a path like PHP's realpath(), including a missing path.
    *
-   * The main difference is that it does not return FALSE on non-existing
-   * paths.
+   * Unlike realpath(), it does not return FALSE for a path that does not
+   * exist.
    *
    * A path carrying a stream wrapper scheme, such as `vfs://run/out`, keeps
    * its scheme and only the part after it is normalised. Symlinks are not
@@ -117,21 +119,22 @@ class File {
       $has_leading_slash = $path[0] === '/';
     }
 
-    // Resolve path parts (single dot, double dot and double delimiters).
     $path = str_replace(['/', '\\'], $separator, $path);
     $parts = array_filter(explode($separator, $path), static fn(string $part): bool => $part !== '');
 
     $absolutes = [];
+
     foreach ($parts as $part) {
       if ($part === '.') {
         continue;
       }
+
       if ($part === '..') {
         array_pop($absolutes);
+        continue;
       }
-      else {
-        $absolutes[] = $part;
-      }
+
+      $absolutes[] = $part;
     }
 
     $path = implode($separator, $absolutes);
@@ -350,7 +353,7 @@ class File {
    *   Path or array of paths to search in.
    * @param string|null $needle
    *   Optional string or regex pattern to match in file paths.
-   *   Regex patterns must start with /, #, or ~ delimiter.
+   *   Regex patterns start with a /, #, ~, @ or % delimiter.
    *   If NULL, returns the first path found.
    *   Examples: 'text', '/\.php$/', '/pattern/i'.
    *
@@ -359,6 +362,7 @@ class File {
    */
   public static function findMatchingPath(array|string $paths, ?string $needle = NULL): ?string {
     $paths = is_array($paths) ? $paths : [$paths];
+    $is_regex = !empty($needle) && Strings::isRegex($needle);
 
     foreach ($paths as $path) {
       $files = glob($path);
@@ -372,12 +376,7 @@ class File {
       }
 
       foreach ($files as $file) {
-        if (Strings::isRegex($needle)) {
-          if (preg_match($needle, $file)) {
-            return $file;
-          }
-        }
-        elseif (str_contains($file, $needle)) {
+        if ($is_regex ? preg_match($needle, $file) : str_contains($file, $needle)) {
           return $file;
         }
       }
@@ -558,10 +557,7 @@ class File {
 
     $dir = dir($source);
     while ($dir && ($entry = $dir->read()) !== FALSE) {
-      if ($entry === '.') {
-        continue;
-      }
-      if ($entry === '..') {
+      if ($entry === '.' || $entry === '..') {
         continue;
       }
 
@@ -1216,10 +1212,11 @@ class File {
    *   TRUE if copying was successful, FALSE otherwise.
    */
   public static function copyIfExists(string $source, string $dest, int $permissions = 0755, bool $copy_empty_dirs = FALSE): bool {
-    if (static::exists($source)) {
-      return static::copy($source, $dest, $permissions, $copy_empty_dirs);
+    if (!static::exists($source)) {
+      return FALSE;
     }
-    return FALSE;
+
+    return static::copy($source, $dest, $permissions, $copy_empty_dirs);
   }
 
   /**
@@ -1294,7 +1291,6 @@ class File {
       $match_path = static::toForwardSlashes($path);
 
       foreach ($ignore_paths as $ignore_path) {
-        // Exclude based on sub-path match.
         if (str_contains($match_path, $ignore_path)) {
           continue(2);
         }
@@ -1402,7 +1398,7 @@ class File {
   }
 
   /**
-   * Remove directory recursively if empty.
+   * Remove a directory if it is empty, then each empty parent directory.
    *
    * A directory symlink is never removed, even when its target is empty.
    *
@@ -1528,6 +1524,7 @@ class File {
     }
 
     $content = static::read($file);
+
     if ($content === '' || $content === '0') {
       return FALSE;
     }
@@ -1556,6 +1553,7 @@ class File {
     $contains = [];
 
     $files = static::scandir($directory, array_merge(static::ignoredPaths(), $excluded));
+
     foreach ($files as $filename) {
       if (static::contains($filename, $needle)) {
         $contains[] = $filename;
@@ -1664,9 +1662,20 @@ class File {
       $needle = Replacement::create('inline', $needle, $replacement);
     }
 
-    static::getReplacer()
-      ->addReplacement($needle)
-      ->replaceInDir($directory, static::ignoredPaths());
+    $replacer = static::getReplacer()->addReplacement($needle);
+    $files = static::scandir($directory, static::ignoredPaths());
+
+    foreach ($files as $file) {
+      if (static::isExcluded($file) || !is_file($file) || !is_readable($file) || !is_writable($file)) {
+        continue;
+      }
+
+      $content = static::read($file);
+
+      if ($replacer->replace($content)) {
+        static::dump($file, $content);
+      }
+    }
   }
 
   /**
@@ -1685,6 +1694,7 @@ class File {
     }
 
     $content = static::read($file);
+
     if ($content === '' || $content === '0') {
       return;
     }
@@ -1711,7 +1721,7 @@ class File {
    *   Content string to process.
    * @param string $needle
    *   String or regex pattern to search for in lines.
-   *   Regex patterns must start with /, #, or ~ delimiter.
+   *   Regex patterns start with a /, #, ~, @ or % delimiter.
    *   Examples: 'text', '/^pattern/', '/regex/i'.
    *
    * @return string
@@ -1725,6 +1735,7 @@ class File {
     $line_ending = static::detectLineEnding($content);
 
     $lines = preg_split("/\r\n|\r|\n/", $content);
+
     if ($lines === FALSE) {
       // @codeCoverageIgnoreStart
       return $content;
@@ -1748,7 +1759,7 @@ class File {
    *   File path to process.
    * @param string $needle
    *   String or regex pattern to search for in lines.
-   *   Regex patterns must start with /, #, or ~ delimiter.
+   *   Regex patterns start with a /, #, ~, @ or % delimiter.
    *   Examples: 'text', '/^pattern/', '/regex/i'.
    */
   public static function removeLineInFile(string $file, string $needle): void {
@@ -1771,11 +1782,12 @@ class File {
    *   Directory to search in.
    * @param string $needle
    *   String or regex pattern to search for in lines.
-   *   Regex patterns must start with /, #, or ~ delimiter.
+   *   Regex patterns start with a /, #, ~, @ or % delimiter.
    *   Examples: 'text', '/^pattern/', '/regex/i'.
    */
   public static function removeLineInDir(string $directory, string $needle): void {
     $files = static::scandir($directory, static::ignoredPaths());
+
     foreach ($files as $filename) {
       static::removeLineInFile($filename, $needle);
     }
@@ -1806,12 +1818,14 @@ class File {
     }
 
     $content = static::read($file);
+
     if ($content === '' || $content === '0') {
       return;
     }
 
     try {
       $processed = static::removeToken($content, $token_begin, $token_end, $with_content);
+
       if ($processed !== $content) {
         static::dump($file, $processed);
       }
@@ -1868,7 +1882,6 @@ class File {
 
     $normalized = str_replace(["\r\n", "\r"], "\n", $content);
 
-    $had_whitespace_lines = (bool) preg_match('/^[ \t]+$/m', $normalized);
     $normalized = preg_replace('/^[ \t]+$/m', '', $normalized) ?? $content;
 
     if (preg_match('/^\n*$/', $normalized)) {
@@ -1876,12 +1889,7 @@ class File {
     }
 
     $normalized = ltrim($normalized, "\n");
-
-    $use_single_collapse = ($line_ending === "\r\n" && !$had_whitespace_lines);
-    $pattern = $use_single_collapse ? "/\n{2,}/" : "/\n{3,}/";
-    $replacement = $use_single_collapse ? "\n" : "\n\n";
-    $normalized = preg_replace($pattern, $replacement, $normalized) ?? $content;
-
+    $normalized = preg_replace("/\n{3,}/", "\n\n", $normalized) ?? $content;
     $normalized = preg_replace("/\n{2,}$/", "\n", $normalized) ?? $content;
 
     return $line_ending !== "\n" ? str_replace("\n", $line_ending, $normalized) : $normalized;
@@ -1914,6 +1922,7 @@ class File {
    */
   public static function collapseEmptyLinesInDir(string $directory): void {
     $files = static::scandir($directory, static::ignoredPaths());
+
     foreach ($files as $filename) {
       static::collapseEmptyLinesInFile($filename);
     }
@@ -1947,6 +1956,7 @@ class File {
     if ($token_begin !== $token_end) {
       $token_begin_count = preg_match_all('/' . preg_quote($token_begin, '/') . '/', $content);
       $token_end_count = preg_match_all('/' . preg_quote($token_end, '/') . '/', $content);
+
       if ($token_begin_count !== $token_end_count) {
         throw new FileException(sprintf('Invalid begin and end token count: begin is %s(%s), end is %s(%s).', $token_begin, $token_begin_count, $token_end, $token_end_count));
       }
@@ -1956,6 +1966,7 @@ class File {
     $within_token = FALSE;
 
     $lines = preg_split("/\r\n|\r|\n/", $content);
+
     if ($lines === FALSE) {
       // @codeCoverageIgnoreStart
       return $content;
@@ -1966,19 +1977,16 @@ class File {
 
     foreach ($lines as $line) {
       if (str_contains($line, $token_begin)) {
-        if ($with_content) {
-          $within_token = TRUE;
-        }
-        continue;
-      }
-      if (str_contains($line, $token_end)) {
-        if ($with_content) {
-          $within_token = FALSE;
-        }
+        $within_token = $with_content;
         continue;
       }
 
-      if ($with_content && $within_token) {
+      if (str_contains($line, $token_end)) {
+        $within_token = FALSE;
+        continue;
+      }
+
+      if ($within_token) {
         continue;
       }
 
@@ -2010,6 +2018,7 @@ class File {
     }
 
     $files = static::scandir($directory, static::ignoredPaths());
+
     foreach ($files as $filename) {
       static::removeTokenInFile($filename, $token_begin, $token_end, $with_content);
     }
@@ -2114,6 +2123,7 @@ class File {
   public static function runDirectoryTasks(string $directory): void {
     $iterator = function () use ($directory) {
       $files = static::scandir($directory, static::ignoredPaths());
+
       foreach ($files as $filename) {
         if (static::isExcluded($filename)) {
           continue;

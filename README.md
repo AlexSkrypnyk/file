@@ -26,7 +26,7 @@
 ## Features
 
 - 📁 Path, file and directory utilities: resolve, copy, scan, rename and remove.
-- ✏️ Content operations on a string, a single file, or every file in a directory: replace, remove lines, remove tokens, collapse empty lines.
+- ✏️ Content operations on a string, a single file or every file in a directory: replace, remove lines, remove tokens, collapse empty lines.
 - ⚡ Batch processing that scans a directory once and reads and writes each file once, however many operations are queued.
 - 🔍 Pattern-based replacement with presets for versions, hashes, Docker tags and GitHub Actions references, plus per-rule exclusions.
 - ✅ PHPUnit assertion traits for asserting on file and directory state.
@@ -45,7 +45,6 @@
     - [File Assertions Trait](#file-assertions-trait)
 - [Contributing](#contributing)
 - [Security](#security)
-- [Updating](#updating)
 
 ## Installation
 
@@ -57,9 +56,7 @@ composer require alexskrypnyk/file
 
 ## Usage
 
-This library provides a comprehensive set of utility methods for file and directory operations, including high-performance batch operations for processing multiple files efficiently.
-
-All methods are available through the `AlexSkrypnyk\File\File` class. File operation errors are reported by throwing a `FileException`.
+Call every method statically on the `AlexSkrypnyk\File\File` class. A failed file operation throws a `FileException`.
 
 ```php
 use AlexSkrypnyk\File\ContentFile\ContentFile;
@@ -133,19 +130,21 @@ catch (FileException $exception) {
 | `removeToken()`              | Remove tokens and optionally content between tokens from a string.                 |
 | `removeTokenInFile()`        | Remove tokens and optionally content between tokens from a file.                   |
 | `removeTokenInDir()`         | Remove tokens and optionally content between tokens from all files in a directory. |
-| `renameInDir()`              | Rename files in directory by replacing part of the filename.                       |
+| `renameInDir()`              | Rename files in directory by replacing part of each path relative to it.           |
 | `replaceContent()`           | Replace content in a string.                                                       |
 | `replaceContentInFile()`     | Replace content in a file.                                                         |
 | `replaceContentInDir()`      | Replace content in all files in a directory.                                       |
 | `rmdir()`                    | Remove directory recursively.                                                      |
-| `rmdirIfEmpty()`             | Remove directory recursively if empty.                                             |
+| `rmdirIfEmpty()`             | Remove directory if empty, then each empty parent up to an optional root.          |
 | `scandir()`                  | Recursively scan directory for files.                                              |
 | `tmpdir()`                   | Create temporary directory.                                                        |
 | `toForwardSlashes()`         | Replace Windows directory separators with forward slashes.                         |
 
 Methods that accept a needle also accept a regular expression. A needle is treated as a pattern when it starts with one of the `/`, `#`, `~`, `@` or `%` delimiters and is a valid expression, so `'/\.php$/'` matches by pattern while `'text'` matches literally.
 
-The directory-wide methods skip the paths returned by `ignoredPaths()` - `/.git/`, `/.idea/`, `/vendor/` and `/node_modules/`. The methods that rewrite the content of a single file additionally skip images: `.png`, `.jpg`, `.jpeg`, `.bmp` and `.tiff`.
+The directory-wide methods skip the paths returned by `ignoredPaths()` - `/.git/`, `/.idea/`, `/vendor/` and `/node_modules/`. The methods that rewrite file content also skip images: `.png`, `.jpg`, `.jpeg`, `.bmp` and `.tiff`.
+
+`renameInDir()` renames nothing when a new path would leave the directory. It throws a `FileException` instead.
 
 ### Symlinks
 
@@ -253,23 +252,19 @@ Reading and creating a dangling symlink on Windows runs `dir /AL` and `mklink` t
 
 ### Batch Operations
 
-For improved performance when processing multiple files, the library provides batch operations that minimize directory scans and optimize I/O operations:
+To run several content operations over a directory, queue them as batch tasks. A batch scans the directory once and reads and writes each file once:
 
 | Method                  | Description                                                          |
 |-------------------------|----------------------------------------------------------------------|
-| `addDirectoryTask()`    | Add a batch task to be executed on all files in a directory.         |
-| `runDirectoryTasks()`   | Execute all queued tasks on files in a directory with optimized I/O. |
+| `addDirectoryTask()`    | Add a batch task to run on all files in a directory.                 |
+| `runDirectoryTasks()`   | Run all queued tasks on files in a directory with optimized I/O.     |
 | `clearDirectoryTasks()` | Clear all queued batch tasks.                                        |
 
 Running the queue also clears it, so each `runDirectoryTasks()` call processes only the tasks added since the previous run.
 
 #### Performance Benefits
 
-The batch operations provide significant performance improvements over traditional file operations:
-
-- **Single directory scan**: Instead of scanning the directory multiple times
-- **Single I/O per file**: Each file is read once, processed by all tasks, then written once
-- **Memory efficient**: Uses generators to handle large file sets without loading everything into memory
+Each `*InDir()` call scans the directory and reads every file on its own. A batch runs all its tasks on a file in 1 pass, then writes the file once, and only when its content changed.
 
 #### Usage Example
 
@@ -297,7 +292,7 @@ File::addDirectoryTask(function (ContentFile $file): ContentFile {
 File::runDirectoryTasks('/path/to/dir');
 ```
 
-A task can also drive a `Replacer` for more complex replacements. Note that `Replacer::replace()` takes its content by reference and rewrites the variable in place:
+A task can also drive a `Replacer` for more complex replacements. `Replacer::replace()` takes its content by reference and rewrites the variable in place:
 
 ```php
 use AlexSkrypnyk\File\ContentFile\ContentFile;
@@ -324,26 +319,15 @@ File::addDirectoryTask(function (ContentFile $file): ContentFile {
 File::runDirectoryTasks('/path/to/dir');
 ```
 
-**Performance Results**: In tests with 5,000 files across 100 directories performing 10 operations per file:
-
-- Traditional approach: ~16s (multiple directory scans, multiple I/O per file)
-- Batch approach: ~1.7s (**~89% faster**, single directory scan, single I/O per file)
+The [Performance benchmarks](https://github.com/AlexSkrypnyk/file/issues/59) issue lists the timings of a batch and of separate `*InDir()` calls for the latest `main`. To measure them yourself, run `composer benchmark` as [`CONTRIBUTING.md`](CONTRIBUTING.md#benchmarking) describes.
 
 #### Architecture
 
-The batch operations are powered by an internal `Tasker` queue management system that:
-
-- Uses PHP generators for memory-efficient processing of large file sets
-- Implements a two-way communication pattern between the queue and file processors
-- Leverages `ContentFile` objects for file content manipulation
-- Provides type-safe object validation to ensure data integrity
-- Maintains complete separation between the generic queue system and file-specific operations
-
-This architecture allows the library to scale efficiently from small single-file operations to large-scale batch processing scenarios.
+A `Tasker` queue runs the batch. `runDirectoryTasks()` gives it a generator that yields 1 `ContentFile` per scanned file, so only 1 file's content is in memory at a time. The queue passes each `ContentFile` through every task, in the order the tasks were added, and sends the result back to the generator, which writes the file. A task that returns anything other than an object throws an `InvalidArgumentException`.
 
 ### Content Replacement
 
-The `Replacer` class provides pattern-based content replacement in files and directories. It's particularly useful for normalizing volatile content like version numbers, hashes, and timestamps.
+The `Replacer` class provides pattern-based content replacement in files and directories. It's particularly useful for normalizing volatile content like version numbers, hashes and timestamps.
 
 #### Basic Usage
 
@@ -433,7 +417,7 @@ $replacer->addExclusions(['1.0.0']);
 // - Callbacks: fn(string $match): bool => $match === '9.9.9'
 ```
 
-Passing an empty array clears the exclusions from the targeted rules, and naming a rule that does not exist throws an `InvalidArgumentException`.
+A string exclusion that isn't a pattern skips a match it starts with, so `'127.0.0.1'` also skips the match `127.0.0`. An empty array clears the exclusions from the targeted rules. Naming a rule that doesn't exist throws an `InvalidArgumentException`.
 
 #### Custom Replacements
 
@@ -451,7 +435,7 @@ $replacer = Replacer::create()
 $replacer->replaceInDir($directory, ['/path/to/ignore']);
 ```
 
-A replacement is keyed by its name, so adding a second replacement under an existing name overwrites the first. A matcher can also be a closure that receives and returns the whole content, in which case the replacement string and any exclusions are not used.
+A replacement is keyed by its name, so adding a second replacement under an existing name overwrites the first. A matcher can also be a closure that receives and returns the whole content, in which case the replacement string and any exclusions aren't used.
 
 #### Sharing a Replacer with the File class
 
@@ -461,11 +445,11 @@ By default, `File` builds a fresh `Replacer` for each call so replacements never
 |-----------------------|----------------------------------------------------------------|
 | `File::setReplacer()` | Use the given `Replacer` for subsequent `File` operations.      |
 | `File::getReplacer()` | Get the shared instance, or a fresh one when none is set.       |
-| `File::resetReplacer()` | Restore the default fresh-instance-per-call behaviour.        |
+| `File::resetReplacer()` | Restore the default fresh-instance-per-call behavior.         |
 
 ### Assertion Traits
 
-The library includes PHPUnit traits for testing files and directories. They're compatible with PHPUnit 11, 12 and 13.
+The library includes PHPUnit traits for testing files and directories. They're compatible with PHPUnit 11, 12 and 13. The word assertions in both traits ignore case.
 
 #### Directory Assertions Trait
 
@@ -504,7 +488,7 @@ class MyTest extends TestCase {
 
 ##### Ignoring Paths in Directory Assertions
 
-The directory assertion methods support ignoring specific paths during searches. You can ignore paths in two ways:
+The directory assertion methods support ignoring specific paths during searches. You can ignore paths in 2 ways:
 
 1. **Per-method ignoring**: Pass an `$ignored` array parameter to individual assertion methods
 2. **Global ignoring**: Override the `ignoredPaths()` method in your test class
@@ -534,10 +518,9 @@ class MyTest extends TestCase {
 
 **Important Notes:**
 
-- Ignored paths are literal subpaths (not wildcard patterns)
+- An ignored path is a literal string. It skips every file whose full path contains it, so `'cache'` also skips `cache-old/a.txt`.
 - Global `ignoredPaths()` and per-method `$ignored` parameters are merged together
-- Both file names and directory paths can be ignored
-- Ignored paths are relative to the directory being searched
+- Both filenames and directory paths can be ignored
 
 #### File Assertions Trait
 
@@ -612,15 +595,11 @@ Both traits can be used together in the same test class when a test needs file a
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local development setup and the linting, testing and benchmarking commands. [`RELEASING.md`](RELEASING.md) lists the steps to release a version.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local development setup, the linting, testing and benchmarking commands and pulling template updates. [`RELEASING.md`](RELEASING.md) lists the steps to release a version.
 
 ## Security
 
 To report a vulnerability privately, follow [`SECURITY.md`](SECURITY.md). It also lists the versions that get security fixes.
-
-## Updating
-
-To pull the latest infrastructure from the template into this project, ask Claude Code to "update scaffold" - see [`AGENTS.md`](AGENTS.md) for details.
 
 ---
 _This repository was created using the [Scaffold](https://getscaffold.dev/) project template_

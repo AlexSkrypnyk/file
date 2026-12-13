@@ -777,15 +777,15 @@ final class FileStringsTest extends UnitTestCase {
     ];
     yield 'multiple consecutive empty lines with crlf' => [
       "line1\r\n\r\n\r\n\r\n\r\nline2",
-      "line1\r\nline2",
+      "line1\r\n\r\nline2",
     ];
     yield 'three consecutive empty lines with crlf' => [
       "line1\r\n\r\n\r\n\r\nline2",
-      "line1\r\nline2",
+      "line1\r\n\r\nline2",
     ];
     yield 'single empty line unchanged with crlf' => [
       "line1\r\n\r\nline2",
-      "line1\r\nline2",
+      "line1\r\n\r\nline2",
     ];
     yield 'no empty lines with crlf' => [
       "line1\r\nline2\r\nline3",
@@ -826,7 +826,7 @@ final class FileStringsTest extends UnitTestCase {
     ];
     yield 'mixed line endings, crlf dominant' => [
       "line1\r\n\r\nline2\r\nline3\nline4\r\n",
-      "line1\r\nline2\r\nline3\r\nline4\r\n",
+      "line1\r\n\r\nline2\r\nline3\r\nline4\r\n",
     ];
   }
 
@@ -899,6 +899,19 @@ final class FileStringsTest extends UnitTestCase {
     $this->assertSame("line1\n\nline2\n", file_get_contents($file1));
     // The image file is not modified.
     $this->assertSame($image_content, file_get_contents($file2));
+  }
+
+  public function testReplaceContentInDirWithExcludedFiles(): void {
+    $file1 = self::$sut . DIRECTORY_SEPARATOR . 'file1.txt';
+    $file2 = self::$sut . DIRECTORY_SEPARATOR . 'image.png';
+
+    file_put_contents($file1, 'old text');
+    file_put_contents($file2, 'old bytes');
+
+    File::replaceContentInDir(self::$sut, 'old', 'new');
+
+    $this->assertSame('new text', file_get_contents($file1));
+    $this->assertSame('old bytes', file_get_contents($file2));
   }
 
   #[DataProvider('dataProviderRemoveToken')]

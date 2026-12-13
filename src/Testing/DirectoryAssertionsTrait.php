@@ -52,6 +52,8 @@ trait DirectoryAssertionsTrait {
     if (empty($files)) {
       $this->fail($message ?: sprintf('Directory should contain "%s", but it does not.', $needle));
     }
+
+    $this->addToAssertionCount(1);
   }
 
   /**
@@ -72,6 +74,8 @@ trait DirectoryAssertionsTrait {
     if (!empty($files)) {
       $this->fail($message ?: sprintf('Directory should not contain "%s", but it does within files %s.', $needle, implode(', ', $files)));
     }
+
+    $this->addToAssertionCount(1);
   }
 
   /**
@@ -95,6 +99,8 @@ trait DirectoryAssertionsTrait {
     if (empty($files)) {
       $this->fail($message ?: sprintf('Directory should contain "%s" word, but it does not.', $needle));
     }
+
+    $this->addToAssertionCount(1);
   }
 
   /**
@@ -118,6 +124,8 @@ trait DirectoryAssertionsTrait {
     if (!empty($files)) {
       $this->fail($message ?: sprintf('Directory should not contain "%s" word, but it does within files %s.', $needle, implode(', ', $files)));
     }
+
+    $this->addToAssertionCount(1);
   }
 
 }

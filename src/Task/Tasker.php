@@ -65,32 +65,25 @@ class Tasker {
     $tasks = $this->queues[$batch_name];
 
     if (!$generator instanceof \Generator) {
-      throw new \InvalidArgumentException(sprintf(
-        'Iterator callable must return a Generator instance, %s given',
-        get_debug_type($generator)
-      ));
+      throw new \InvalidArgumentException(sprintf('Iterator callable must return a Generator instance, %s given', get_debug_type($generator)));
     }
 
     $generator->rewind();
+
     while ($generator->valid()) {
       $context = $generator->current();
 
       if (!is_object($context)) {
-        throw new \InvalidArgumentException(sprintf(
-          'Context must be an object, %s given',
-          gettype($context)
-        ));
+        throw new \InvalidArgumentException(sprintf('Context must be an object, %s given', gettype($context)));
       }
 
       $processed_context = $context;
+
       foreach ($tasks as $item_callback) {
         $processed_context = $item_callback($processed_context);
 
         if (!is_object($processed_context)) {
-          throw new \InvalidArgumentException(sprintf(
-            'Task callback must return an object, %s returned',
-            gettype($processed_context)
-          ));
+          throw new \InvalidArgumentException(sprintf('Task callback must return an object, %s returned', gettype($processed_context)));
         }
       }
 

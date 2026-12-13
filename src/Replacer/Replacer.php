@@ -182,9 +182,7 @@ class Replacer implements ReplacerInterface {
       // @codeCoverageIgnoreEnd
       $content = File::read($file);
 
-      $was_replaced = $this->replace($content);
-
-      if ($was_replaced) {
+      if ($this->replace($content)) {
         File::dump($file, $content);
       }
     }
@@ -198,14 +196,10 @@ class Replacer implements ReplacerInterface {
   #[\Override]
   public function addExclusions(array $matchers, ?string $name = NULL): static {
     if ($name !== NULL && !$this->hasReplacement($name)) {
-      throw new \InvalidArgumentException(
-        sprintf('Replacement "%s" does not exist.', $name)
-      );
+      throw new \InvalidArgumentException(sprintf('Replacement "%s" does not exist.', $name));
     }
 
-    $targets = $name !== NULL
-      ? [$this->replacements[$name]]
-      : $this->replacements;
+    $targets = $name !== NULL ? [$this->replacements[$name]] : $this->replacements;
 
     if ($matchers === []) {
       foreach ($targets as $replacement) {
