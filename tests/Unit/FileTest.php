@@ -1239,6 +1239,49 @@ final class FileTest extends UnitTestCase {
     $this->assertDirectoryExists($outside);
   }
 
+  public function testRmdirIfEmptyRelativeRoot(): void {
+    $current_dir = getcwd();
+    $this->assertIsString($current_dir, 'Failed to get current working directory');
+    File::mkdir($this->testTmpDir . DIRECTORY_SEPARATOR . 'empty');
+
+    chdir($this->testTmpDir);
+    File::rmdirIfEmpty('empty', '.');
+    chdir($current_dir);
+
+    $this->assertDirectoryDoesNotExist($this->testTmpDir . DIRECTORY_SEPARATOR . 'empty');
+    $this->assertDirectoryExists($this->testTmpDir);
+  }
+
+  public function testRenameInDirThroughSymlinkedParent(): void {
+    $work = $this->testTmpDir . DIRECTORY_SEPARATOR . 'work';
+    $outside = $this->testTmpDir . DIRECTORY_SEPARATOR . 'outside';
+    $this->createFiles($this->testTmpDir, ['work/foo.txt' => 'foo', 'outside/keep.txt' => 'keep']);
+    $this->createSymlink($work . DIRECTORY_SEPARATOR . 'link', self::nativePath('../outside'));
+
+    try {
+      File::renameInDir($work, 'foo.txt', 'link/escaped.txt');
+      $this->fail('A new path through a symlink to outside the directory throws.');
+    }
+    catch (FileException $file_exception) {
+      $this->assertStringContainsString('the new path is outside', $file_exception->getMessage());
+    }
+
+    $this->assertFileExists($work . DIRECTORY_SEPARATOR . 'foo.txt');
+    $this->assertFileDoesNotExist($outside . DIRECTORY_SEPARATOR . 'escaped.txt');
+  }
+
+  public function testRenameInDirInsideWalkedSymlink(): void {
+    $work = $this->testTmpDir . DIRECTORY_SEPARATOR . 'work';
+    $outside = $this->testTmpDir . DIRECTORY_SEPARATOR . 'outside';
+    $this->createFiles($this->testTmpDir, ['work/keep.txt' => 'keep', 'outside/foo_a.txt' => 'a']);
+    $this->createSymlink($work . DIRECTORY_SEPARATOR . 'link', self::nativePath('../outside'));
+
+    File::renameInDir($work, 'foo', 'bar');
+
+    $this->assertFileExists($outside . DIRECTORY_SEPARATOR . 'bar_a.txt');
+    $this->assertFileDoesNotExist($outside . DIRECTORY_SEPARATOR . 'foo_a.txt');
+  }
+
   #[DataProvider('dataProviderRunWindowsCommandRejectsUnsafeValue')]
   public function testRunWindowsCommandRejectsUnsafeValue(string $value): void {
     $this->assertNull(self::callProtectedMethod(File::class, 'runWindowsCommand', ['dir "%FILE_DIR%"', ['FILE_DIR' => $value]]));

@@ -1413,8 +1413,13 @@ class File {
    *   kept. NULL removes empty parent directories without a limit.
    */
   public static function rmdirIfEmpty(string $directory, ?string $root = NULL): void {
-    if ($root !== NULL && (!static::isPathInside($directory, $root) || static::isPathInside($root, $directory))) {
-      return;
+    if ($root !== NULL) {
+      $directory = static::absolute($directory);
+      $root = static::absolute($root);
+
+      if (!static::isPathInside($directory, $root) || static::isPathInside($root, $directory)) {
+        return;
+      }
     }
 
     if (@filetype($directory) === 'dir' && static::dirIsEmpty($directory)) {
@@ -1584,6 +1589,8 @@ class File {
     }
 
     $directory = static::dir($directory);
+    // A stream wrapper URL has no real path.
+    $real_directory = realpath($directory);
     $renames = [];
 
     foreach ($files as $filename) {
@@ -1594,7 +1601,15 @@ class File {
         continue;
       }
 
-      if (!static::isPathInside($new_filename, $directory) || static::isPathInside($directory, $new_filename)) {
+      $outside = !static::isPathInside($new_filename, $directory) || static::isPathInside($directory, $new_filename);
+
+      // A symlink in the new path can lead out of the directory. A file that
+      // is already outside through a walked symlink may stay there.
+      if (!$outside && $real_directory !== FALSE) {
+        $outside = static::isPathInside(static::realpathOfExistingAncestor(dirname($filename)), $real_directory) && !static::isPathInside(static::realpathOfExistingAncestor(dirname($new_filename)), $real_directory);
+      }
+
+      if ($outside) {
         throw new FileException(sprintf('Cannot rename "%s" to "%s": the new path is outside "%s".', $filename, $new_filename, $directory));
       }
 
@@ -1612,6 +1627,26 @@ class File {
 
       static::rmdirIfEmpty(dirname($filename), $directory);
     }
+  }
+
+  /**
+   * Resolve the deepest existing ancestor of a path.
+   *
+   * @param string $path
+   *   Path that may not exist yet.
+   *
+   * @return string
+   *   Real path of the path itself, or of its deepest existing ancestor.
+   */
+  protected static function realpathOfExistingAncestor(string $path): string {
+    $real = realpath($path);
+
+    while ($real === FALSE && dirname($path) !== $path) {
+      $path = dirname($path);
+      $real = realpath($path);
+    }
+
+    return $real === FALSE ? $path : $real;
   }
 
   /**

@@ -98,7 +98,7 @@ jobs:
         # Only the repository owner's issue is used, so an issue opened by
         # anyone else with the same title cannot receive the report.
         run: |
-          ISSUE_NUMBER=$(gh issue list --state open --author "$REPOSITORY_OWNER" --search "Performance benchmarks in:title" --json number,title --jq '[.[] | select(.title | endswith("Performance benchmarks"))][0].number // empty')
+          ISSUE_NUMBER=$(gh issue list --state open --author "$REPOSITORY_OWNER" --search "Performance benchmarks in:title" --limit 1000 --json number,title --jq '[.[] | select(.title | endswith("Performance benchmarks"))][0].number // empty')
           echo "issue-number=$ISSUE_NUMBER" >> $GITHUB_OUTPUT
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
