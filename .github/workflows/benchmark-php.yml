@@ -95,11 +95,14 @@ jobs:
 
       - name: Find performance benchmarks issue
         id: find-issue
+        # Only the repository owner's issue is used, so an issue opened by
+        # anyone else with the same title cannot receive the report.
         run: |
-          ISSUE_NUMBER=$(gh issue list --state open --search "Performance benchmarks" --json number --jq '.[0].number')
+          ISSUE_NUMBER=$(gh issue list --state open --author "$REPOSITORY_OWNER" --search "Performance benchmarks in:title" --json number,title --jq '[.[] | select(.title | endswith("Performance benchmarks"))][0].number // empty')
           echo "issue-number=$ISSUE_NUMBER" >> $GITHUB_OUTPUT
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
 
       - name: Format performance results for issue comment
         run: |
