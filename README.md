@@ -142,7 +142,7 @@ catch (FileException $exception) {
 
 Methods that accept a needle also accept a regular expression. A needle is treated as a pattern when it starts with one of the `/`, `#`, `~`, `@` or `%` delimiters and is a valid expression, so `'/\.php$/'` matches by pattern while `'text'` matches literally.
 
-The directory-wide methods skip the paths returned by `ignoredPaths()` - `/.git/`, `/.idea/`, `/vendor/` and `/node_modules/`. The methods that rewrite the content of a single file additionally skip images: `.png`, `.jpg`, `.jpeg`, `.bmp` and `.tiff`.
+The directory-wide methods skip the paths returned by `ignoredPaths()` - `/.git/`, `/.idea/`, `/vendor/` and `/node_modules/`. The methods that rewrite file content also skip images: `.png`, `.jpg`, `.jpeg`, `.bmp` and `.tiff`.
 
 `renameInDir()` renames nothing when a new path would leave the directory. It throws a `FileException` instead.
 
@@ -319,7 +319,7 @@ File::addDirectoryTask(function (ContentFile $file): ContentFile {
 File::runDirectoryTasks('/path/to/dir');
 ```
 
-`composer benchmark` times a batch against separate `*InDir()` calls. To run it, follow [`CONTRIBUTING.md`](CONTRIBUTING.md#benchmarking).
+The [Performance benchmarks](https://github.com/AlexSkrypnyk/file/issues/59) issue lists the timings of a batch and of separate `*InDir()` calls for the latest `main`. To measure them yourself, run `composer benchmark` as [`CONTRIBUTING.md`](CONTRIBUTING.md#benchmarking) describes.
 
 #### Architecture
 
