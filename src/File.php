@@ -73,10 +73,10 @@ class File {
   }
 
   /**
-   * Replacement for PHP's `realpath` resolves non-existing paths.
+   * Resolve a path like PHP's realpath(), including a missing path.
    *
-   * The main difference is that it does not return FALSE on non-existing
-   * paths.
+   * Unlike realpath(), it does not return FALSE for a path that does not
+   * exist.
    *
    * A path carrying a stream wrapper scheme, such as `vfs://run/out`, keeps
    * its scheme and only the part after it is normalised. Symlinks are not
@@ -119,7 +119,6 @@ class File {
       $has_leading_slash = $path[0] === '/';
     }
 
-    // Resolve path parts (single dot, double dot and double delimiters).
     $path = str_replace(['/', '\\'], $separator, $path);
     $parts = array_filter(explode($separator, $path), static fn(string $part): bool => $part !== '');
 
@@ -1292,7 +1291,6 @@ class File {
       $match_path = static::toForwardSlashes($path);
 
       foreach ($ignore_paths as $ignore_path) {
-        // Exclude based on sub-path match.
         if (str_contains($match_path, $ignore_path)) {
           continue(2);
         }

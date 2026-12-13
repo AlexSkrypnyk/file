@@ -15,7 +15,7 @@ use PhpBench\Attributes\Warmup;
 /**
  * Benchmarks comparing different task processing approaches.
  *
- * Compares three approaches for performing multiple file operations:
+ * Compares 3 approaches for performing multiple file operations:
  * 1. Traditional: Multiple directory scans (one per operation)
  * 2. Simple: Single scan with multiple I/O operations per file
  * 3. Batched: Single scan with queue system and optimized I/O.
