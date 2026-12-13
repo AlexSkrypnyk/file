@@ -319,28 +319,28 @@ class File {
     }
     $attempts = 0;
 
+    // The native mkdir() fails on an existing path, so a directory created
+    // by another user is never returned.
     do {
-      $path = sprintf(
-        '%s%s%s%s',
-        $directory,
-        DIRECTORY_SEPARATOR,
-        $prefix,
-        mt_rand(100000, mt_getrandmax())
-      );
-    } while (!static::mkdir($path, $permissions) && $attempts++ < $max_attempts);
+      $path = $directory . DIRECTORY_SEPARATOR . $prefix . static::tmpdirSuffix();
+      $created = @mkdir($path, $permissions);
+    } while (!$created && ++$attempts < $max_attempts);
 
-    try {
-      return static::dir($path);
+    if (!$created) {
+      throw new FileException(sprintf('Unable to create temporary directory in "%s" after %d attempts.', $directory, $attempts));
     }
-    // @codeCoverageIgnoreStart
-    catch (FileException $file_exception) {
-      throw new FileException(
-        sprintf('Unable to create temporary directory "%s".', $path),
-        $file_exception->getCode(),
-        $file_exception
-      );
-    }
-    // @codeCoverageIgnoreEnd
+
+    return static::dir($path);
+  }
+
+  /**
+   * Generate the random suffix of a temporary directory name.
+   *
+   * @return string
+   *   Suffix from a cryptographically secure generator.
+   */
+  protected static function tmpdirSuffix(): string {
+    return (string) random_int(100000, mt_getrandmax());
   }
 
   /**
@@ -718,8 +718,9 @@ class File {
    * Run a command with the Windows command interpreter.
    *
    * Paths are passed as environment variables and the command reads them as
-   * "%NAME%". cmd substitutes a variable once and does not read its value
-   * again, so a path with "!", "%" or '"' reaches the command unchanged.
+   * "%NAME%" inside double quotes. cmd expands "%NAME%" before it parses
+   * quotes, so a value with '"' or a line break could end the quoted argument
+   * and is rejected. Windows paths cannot hold either character.
    *
    * @param string $command
    *   Command for cmd, with the variables in "%NAME%" form.
@@ -732,6 +733,12 @@ class File {
    * @codeCoverageIgnore
    */
   protected static function runWindowsCommand(string $command, array $variables): ?array {
+    foreach ($variables as $value) {
+      if (strpbrk($value, "\"\r\n\0") !== FALSE) {
+        return NULL;
+      }
+    }
+
     if (!function_exists('proc_open')) {
       return NULL;
     }
@@ -1401,11 +1408,18 @@ class File {
    *
    * @param string $directory
    *   Directory path to remove if empty.
+   * @param string|null $root
+   *   Directory the removal stops at. It and the directories above it are
+   *   kept. NULL removes empty parent directories without a limit.
    */
-  public static function rmdirIfEmpty(string $directory): void {
+  public static function rmdirIfEmpty(string $directory, ?string $root = NULL): void {
+    if ($root !== NULL && (!static::isPathInside($directory, $root) || static::isPathInside($root, $directory))) {
+      return;
+    }
+
     if (@filetype($directory) === 'dir' && static::dirIsEmpty($directory)) {
       static::rmdir($directory);
-      static::rmdirIfEmpty(dirname($directory));
+      static::rmdirIfEmpty(dirname($directory), $root);
     }
   }
 
@@ -1549,30 +1563,54 @@ class File {
   /**
    * Rename files in directory by replacing part of the filename.
    *
+   * The replacement applies to each path relative to the directory, and no
+   * file is renamed when a new path would be outside the directory.
+   *
    * @param string $directory
    *   Directory to search in.
    * @param string $search
    *   String to search for in filenames.
    * @param string $replace
    *   String to replace with.
+   *
+   * @throws \AlexSkrypnyk\File\Exception\FileException
+   *   When a new path is outside the directory.
    */
   public static function renameInDir(string $directory, string $search, string $replace): void {
     $files = static::scandir($directory, static::ignoredPaths());
 
+    if ($files === []) {
+      return;
+    }
+
+    $directory = static::dir($directory);
+    $renames = [];
+
     foreach ($files as $filename) {
-      $new_filename = str_replace($search, $replace, (string) $filename);
+      $relative = substr($filename, strlen($directory) + 1);
+      $new_filename = $directory . '/' . str_replace($search, $replace, $relative);
 
-      if ($filename != $new_filename) {
-        $new_dir = dirname($new_filename);
-
-        if (!is_dir($new_dir)) {
-          static::mkdir($new_dir, 0777);
-        }
-
-        (new Filesystem())->rename($filename, $new_filename, TRUE);
-
-        static::rmdirIfEmpty(dirname($filename));
+      if ($filename === $new_filename) {
+        continue;
       }
+
+      if (!static::isPathInside($new_filename, $directory) || static::isPathInside($directory, $new_filename)) {
+        throw new FileException(sprintf('Cannot rename "%s" to "%s": the new path is outside "%s".', $filename, $new_filename, $directory));
+      }
+
+      $renames[$filename] = $new_filename;
+    }
+
+    foreach ($renames as $filename => $new_filename) {
+      $new_dir = dirname($new_filename);
+
+      if (!is_dir($new_dir)) {
+        static::mkdir($new_dir, 0777);
+      }
+
+      (new Filesystem())->rename($filename, $new_filename, TRUE);
+
+      static::rmdirIfEmpty(dirname($filename), $directory);
     }
   }
 
