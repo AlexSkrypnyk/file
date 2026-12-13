@@ -136,8 +136,8 @@ interface ReplacerInterface {
    *
    * @param array<string|\Closure> $matchers
    *   Exclusion patterns or callbacks. Each can be:
-   *   - Regex pattern (string starting with /)
-   *   - Exact string (will be converted to regex)
+   *   - Regex pattern (string starting with a /, #, ~, @ or % delimiter)
+   *   - Plain string (excludes a match the string starts with)
    *   - Callback: fn(string $match): bool (return TRUE to exclude)
    *   Empty array clears exclusions from targeted rules.
    * @param string|null $name

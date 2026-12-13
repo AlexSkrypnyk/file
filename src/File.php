@@ -353,7 +353,7 @@ class File {
    *   Path or array of paths to search in.
    * @param string|null $needle
    *   Optional string or regex pattern to match in file paths.
-   *   Regex patterns must start with /, #, or ~ delimiter.
+   *   Regex patterns start with a /, #, ~, @ or % delimiter.
    *   If NULL, returns the first path found.
    *   Examples: 'text', '/\.php$/', '/pattern/i'.
    *
@@ -1398,7 +1398,7 @@ class File {
   }
 
   /**
-   * Remove directory recursively if empty.
+   * Remove a directory if it is empty, then each empty parent directory.
    *
    * A directory symlink is never removed, even when its target is empty.
    *
@@ -1662,9 +1662,20 @@ class File {
       $needle = Replacement::create('inline', $needle, $replacement);
     }
 
-    static::getReplacer()
-      ->addReplacement($needle)
-      ->replaceInDir($directory, static::ignoredPaths());
+    $replacer = static::getReplacer()->addReplacement($needle);
+    $files = static::scandir($directory, static::ignoredPaths());
+
+    foreach ($files as $file) {
+      if (static::isExcluded($file) || !is_file($file) || !is_readable($file) || !is_writable($file)) {
+        continue;
+      }
+
+      $content = static::read($file);
+
+      if ($replacer->replace($content)) {
+        static::dump($file, $content);
+      }
+    }
   }
 
   /**
@@ -1710,7 +1721,7 @@ class File {
    *   Content string to process.
    * @param string $needle
    *   String or regex pattern to search for in lines.
-   *   Regex patterns must start with /, #, or ~ delimiter.
+   *   Regex patterns start with a /, #, ~, @ or % delimiter.
    *   Examples: 'text', '/^pattern/', '/regex/i'.
    *
    * @return string
@@ -1748,7 +1759,7 @@ class File {
    *   File path to process.
    * @param string $needle
    *   String or regex pattern to search for in lines.
-   *   Regex patterns must start with /, #, or ~ delimiter.
+   *   Regex patterns start with a /, #, ~, @ or % delimiter.
    *   Examples: 'text', '/^pattern/', '/regex/i'.
    */
   public static function removeLineInFile(string $file, string $needle): void {
@@ -1771,7 +1782,7 @@ class File {
    *   Directory to search in.
    * @param string $needle
    *   String or regex pattern to search for in lines.
-   *   Regex patterns must start with /, #, or ~ delimiter.
+   *   Regex patterns start with a /, #, ~, @ or % delimiter.
    *   Examples: 'text', '/^pattern/', '/regex/i'.
    */
   public static function removeLineInDir(string $directory, string $needle): void {
@@ -1871,7 +1882,6 @@ class File {
 
     $normalized = str_replace(["\r\n", "\r"], "\n", $content);
 
-    $had_whitespace_lines = (bool) preg_match('/^[ \t]+$/m', $normalized);
     $normalized = preg_replace('/^[ \t]+$/m', '', $normalized) ?? $content;
 
     if (preg_match('/^\n*$/', $normalized)) {
@@ -1879,12 +1889,7 @@ class File {
     }
 
     $normalized = ltrim($normalized, "\n");
-
-    $use_single_collapse = ($line_ending === "\r\n" && !$had_whitespace_lines);
-    $pattern = $use_single_collapse ? "/\n{2,}/" : "/\n{3,}/";
-    $replacement = $use_single_collapse ? "\n" : "\n\n";
-    $normalized = preg_replace($pattern, $replacement, $normalized) ?? $content;
-
+    $normalized = preg_replace("/\n{3,}/", "\n\n", $normalized) ?? $content;
     $normalized = preg_replace("/\n{2,}$/", "\n", $normalized) ?? $content;
 
     return $line_ending !== "\n" ? str_replace("\n", $line_ending, $normalized) : $normalized;

@@ -83,8 +83,8 @@ interface ReplacementInterface {
    * Add an exclusion pattern or callback.
    *
    * @param string|\Closure $exclusion
-   *   - Regex pattern (starts with /)
-   *   - Exact string (converted to regex)
+   *   - Regex pattern (starts with a /, #, ~, @ or % delimiter)
+   *   - Plain string (excludes a match the string starts with)
    *   - Callback: fn(string $match): bool (return TRUE to exclude)
    */
   public function addExclusion(string|\Closure $exclusion): static;
