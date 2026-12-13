@@ -62,11 +62,13 @@ class File {
    */
   public static function cwd(): string {
     $current_dir = getcwd();
+
     if ($current_dir === FALSE) {
       // @codeCoverageIgnoreStart
       throw new FileException('Unable to determine current working directory.');
       // @codeCoverageIgnoreEnd
     }
+
     return static::absolute($current_dir);
   }
 
@@ -122,16 +124,18 @@ class File {
     $parts = array_filter(explode($separator, $path), static fn(string $part): bool => $part !== '');
 
     $absolutes = [];
+
     foreach ($parts as $part) {
       if ($part === '.') {
         continue;
       }
+
       if ($part === '..') {
         array_pop($absolutes);
+        continue;
       }
-      else {
-        $absolutes[] = $part;
-      }
+
+      $absolutes[] = $part;
     }
 
     $path = implode($separator, $absolutes);
@@ -359,6 +363,7 @@ class File {
    */
   public static function findMatchingPath(array|string $paths, ?string $needle = NULL): ?string {
     $paths = is_array($paths) ? $paths : [$paths];
+    $is_regex = !empty($needle) && Strings::isRegex($needle);
 
     foreach ($paths as $path) {
       $files = glob($path);
@@ -372,12 +377,7 @@ class File {
       }
 
       foreach ($files as $file) {
-        if (Strings::isRegex($needle)) {
-          if (preg_match($needle, $file)) {
-            return $file;
-          }
-        }
-        elseif (str_contains($file, $needle)) {
+        if ($is_regex ? preg_match($needle, $file) : str_contains($file, $needle)) {
           return $file;
         }
       }
@@ -558,10 +558,7 @@ class File {
 
     $dir = dir($source);
     while ($dir && ($entry = $dir->read()) !== FALSE) {
-      if ($entry === '.') {
-        continue;
-      }
-      if ($entry === '..') {
+      if ($entry === '.' || $entry === '..') {
         continue;
       }
 
@@ -1216,10 +1213,11 @@ class File {
    *   TRUE if copying was successful, FALSE otherwise.
    */
   public static function copyIfExists(string $source, string $dest, int $permissions = 0755, bool $copy_empty_dirs = FALSE): bool {
-    if (static::exists($source)) {
-      return static::copy($source, $dest, $permissions, $copy_empty_dirs);
+    if (!static::exists($source)) {
+      return FALSE;
     }
-    return FALSE;
+
+    return static::copy($source, $dest, $permissions, $copy_empty_dirs);
   }
 
   /**
@@ -1528,6 +1526,7 @@ class File {
     }
 
     $content = static::read($file);
+
     if ($content === '' || $content === '0') {
       return FALSE;
     }
@@ -1556,6 +1555,7 @@ class File {
     $contains = [];
 
     $files = static::scandir($directory, array_merge(static::ignoredPaths(), $excluded));
+
     foreach ($files as $filename) {
       if (static::contains($filename, $needle)) {
         $contains[] = $filename;
@@ -1685,6 +1685,7 @@ class File {
     }
 
     $content = static::read($file);
+
     if ($content === '' || $content === '0') {
       return;
     }
@@ -1725,6 +1726,7 @@ class File {
     $line_ending = static::detectLineEnding($content);
 
     $lines = preg_split("/\r\n|\r|\n/", $content);
+
     if ($lines === FALSE) {
       // @codeCoverageIgnoreStart
       return $content;
@@ -1776,6 +1778,7 @@ class File {
    */
   public static function removeLineInDir(string $directory, string $needle): void {
     $files = static::scandir($directory, static::ignoredPaths());
+
     foreach ($files as $filename) {
       static::removeLineInFile($filename, $needle);
     }
@@ -1806,12 +1809,14 @@ class File {
     }
 
     $content = static::read($file);
+
     if ($content === '' || $content === '0') {
       return;
     }
 
     try {
       $processed = static::removeToken($content, $token_begin, $token_end, $with_content);
+
       if ($processed !== $content) {
         static::dump($file, $processed);
       }
@@ -1914,6 +1919,7 @@ class File {
    */
   public static function collapseEmptyLinesInDir(string $directory): void {
     $files = static::scandir($directory, static::ignoredPaths());
+
     foreach ($files as $filename) {
       static::collapseEmptyLinesInFile($filename);
     }
@@ -1947,6 +1953,7 @@ class File {
     if ($token_begin !== $token_end) {
       $token_begin_count = preg_match_all('/' . preg_quote($token_begin, '/') . '/', $content);
       $token_end_count = preg_match_all('/' . preg_quote($token_end, '/') . '/', $content);
+
       if ($token_begin_count !== $token_end_count) {
         throw new FileException(sprintf('Invalid begin and end token count: begin is %s(%s), end is %s(%s).', $token_begin, $token_begin_count, $token_end, $token_end_count));
       }
@@ -1956,6 +1963,7 @@ class File {
     $within_token = FALSE;
 
     $lines = preg_split("/\r\n|\r|\n/", $content);
+
     if ($lines === FALSE) {
       // @codeCoverageIgnoreStart
       return $content;
@@ -1966,19 +1974,16 @@ class File {
 
     foreach ($lines as $line) {
       if (str_contains($line, $token_begin)) {
-        if ($with_content) {
-          $within_token = TRUE;
-        }
-        continue;
-      }
-      if (str_contains($line, $token_end)) {
-        if ($with_content) {
-          $within_token = FALSE;
-        }
+        $within_token = $with_content;
         continue;
       }
 
-      if ($with_content && $within_token) {
+      if (str_contains($line, $token_end)) {
+        $within_token = FALSE;
+        continue;
+      }
+
+      if ($within_token) {
         continue;
       }
 
@@ -2010,6 +2015,7 @@ class File {
     }
 
     $files = static::scandir($directory, static::ignoredPaths());
+
     foreach ($files as $filename) {
       static::removeTokenInFile($filename, $token_begin, $token_end, $with_content);
     }
@@ -2114,6 +2120,7 @@ class File {
   public static function runDirectoryTasks(string $directory): void {
     $iterator = function () use ($directory) {
       $files = static::scandir($directory, static::ignoredPaths());
+
       foreach ($files as $filename) {
         if (static::isExcluded($filename)) {
           continue;

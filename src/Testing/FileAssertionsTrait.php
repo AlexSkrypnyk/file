@@ -27,6 +27,7 @@ trait FileAssertionsTrait {
     if (!File::contains($file, $needle)) {
       $this->fail($message ?: sprintf('File "%s" should contain "%s", but it does not.', $file, $needle));
     }
+
     $this->addToAssertionCount(1);
   }
 
@@ -44,6 +45,7 @@ trait FileAssertionsTrait {
     if (File::contains($file, $needle)) {
       $this->fail($message ?: sprintf('File "%s" should not contain "%s", but it does.', $file, $needle));
     }
+
     $this->addToAssertionCount(1);
   }
 
@@ -64,6 +66,7 @@ trait FileAssertionsTrait {
     if (!File::contains($file, '/\b' . preg_quote($needle, '/') . '\b/i')) {
       $this->fail($message ?: sprintf('File "%s" should contain "%s" word, but it does not.', $file, $needle));
     }
+
     $this->addToAssertionCount(1);
   }
 
@@ -84,6 +87,7 @@ trait FileAssertionsTrait {
     if (File::contains($file, '/\b' . preg_quote($needle, '/') . '\b/i')) {
       $this->fail($message ?: sprintf('File "%s" should not contain "%s" word, but it does.', $file, $needle));
     }
+
     $this->addToAssertionCount(1);
   }
 
@@ -101,6 +105,7 @@ trait FileAssertionsTrait {
     if (!file_exists($expected)) {
       $this->fail($message ?: sprintf('Expected file "%s" does not exist.', $expected));
     }
+
     if (!file_exists($actual)) {
       $this->fail($message ?: sprintf('Actual file "%s" does not exist.', $actual));
     }
@@ -124,6 +129,7 @@ trait FileAssertionsTrait {
     if (!file_exists($expected)) {
       $this->fail($message ?: sprintf('Expected file "%s" does not exist.', $expected));
     }
+
     if (!file_exists($actual)) {
       $this->fail($message ?: sprintf('Actual file "%s" does not exist.', $actual));
     }
@@ -194,10 +200,7 @@ trait FileAssertionsTrait {
         // @codeCoverageIgnoreEnd
       }
 
-      $this->assertNotEmpty(
-        $matches,
-        $message ?: sprintf('No files found matching wildcard pattern: %s', $pattern)
-      );
+      $this->assertNotEmpty($matches, $message ?: sprintf('No files found matching wildcard pattern: %s', $pattern));
     }
   }
 
@@ -225,10 +228,7 @@ trait FileAssertionsTrait {
         // @codeCoverageIgnoreEnd
       }
 
-      $this->assertEmpty(
-        $matches,
-        $message ?: sprintf('Found %d file(s) matching wildcard pattern that should not exist: %s', count($matches), $pattern)
-      );
+      $this->assertEmpty($matches, $message ?: sprintf('Found %d file(s) matching wildcard pattern that should not exist: %s', count($matches), $pattern));
     }
   }
 
