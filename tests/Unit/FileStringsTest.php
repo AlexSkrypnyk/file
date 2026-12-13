@@ -528,6 +528,59 @@ final class FileStringsTest extends UnitTestCase {
     $this->assertFalse(File::contains(self::$sut . '/bar/barbar_b.txt', 'BAR'));
   }
 
+  public function testRenameInDirKeepsDirectoryPath(): void {
+    $dir = self::$sut . '/foo_base';
+    File::dump($dir . '/foo.txt', 'content');
+
+    File::renameInDir($dir, 'foo', 'bar');
+
+    $this->assertFileExists($dir . '/bar.txt');
+    $this->assertFileDoesNotExist($dir . '/foo.txt');
+    $this->assertDirectoryDoesNotExist(self::$sut . '/bar_base');
+  }
+
+  public function testRenameInDirPrunesEmptyDirectoriesInsideDirectory(): void {
+    $dir = self::$sut . '/work';
+    File::dump($dir . '/sub/deep/foo.txt', 'content');
+
+    File::renameInDir($dir, 'sub/deep/foo', 'bar');
+
+    $this->assertFileExists($dir . '/bar.txt');
+    $this->assertDirectoryDoesNotExist($dir . '/sub');
+    $this->assertDirectoryExists($dir);
+  }
+
+  #[DataProvider('dataProviderRenameInDirOutsideDirectory')]
+  public function testRenameInDirOutsideDirectory(string $replace): void {
+    $dir = self::$sut . '/work';
+    File::dump($dir . '/a.txt', 'a');
+    File::dump($dir . '/foo.txt', 'foo');
+
+    try {
+      File::renameInDir($dir, 'foo.txt', $replace);
+      $this->fail('A new path outside the directory throws.');
+    }
+    catch (FileException $file_exception) {
+      $this->assertStringContainsString('the new path is outside', $file_exception->getMessage());
+    }
+
+    $this->assertFileExists($dir . '/a.txt');
+    $this->assertFileExists($dir . '/foo.txt');
+    $this->assertFileDoesNotExist(self::$sut . '/escaped.txt');
+  }
+
+  public static function dataProviderRenameInDirOutsideDirectory(): \Iterator {
+    yield 'parent directory' => ['../escaped.txt'];
+    yield 'directory itself' => [''];
+    yield 'current directory' => ['.'];
+  }
+
+  public function testRenameInDirMissingDirectory(): void {
+    File::renameInDir(self::$sut . '/missing', 'foo', 'bar');
+
+    $this->assertDirectoryDoesNotExist(self::$sut . '/missing');
+  }
+
   #[DataProvider('dataProviderReplaceContent')]
   public function testReplaceContent(string $content, string|Replacement $needle, string $replacement, string $expected): void {
     $result = File::replaceContent($content, $needle, $replacement);

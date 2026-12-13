@@ -291,6 +291,28 @@ final class FileTest extends UnitTestCase {
     yield 'custom dir, custom prefix' => [$base . DIRECTORY_SEPARATOR . 'custom_dir', 'custom_'];
   }
 
+  public function testTmpDirSkipsExistingDirectory(): void {
+    $file = new class() extends File {
+
+      protected static function tmpdirSuffix(): string {
+        return 'fixed';
+      }
+
+    };
+
+    $existing = $this->testTmpDir . DIRECTORY_SEPARATOR . 'tmp_fixed';
+    mkdir($existing);
+
+    $this->expectException(FileException::class);
+    $this->expectExceptionMessage('after 3 attempts.');
+
+    $file::tmpdir($this->testTmpDir, 'tmp_', 0700, 3);
+  }
+
+  public function testTmpDirSuffixIsRandom(): void {
+    $this->assertNotSame(File::tmpdir($this->testTmpDir), File::tmpdir($this->testTmpDir));
+  }
+
   #[DataProvider('dataProviderFindMatchingPath')]
   public function testFindMatchingPath(array|string $paths, ?string $needle, ?string $expected_file): void {
     $result = File::findMatchingPath($paths, $needle);
@@ -1201,6 +1223,75 @@ final class FileTest extends UnitTestCase {
     yield 'global follow, call does not follow' => [TRUE, FALSE, FALSE];
     yield 'global does not follow, no call setting' => [FALSE, NULL, FALSE];
     yield 'global does not follow, call follows' => [FALSE, TRUE, TRUE];
+  }
+
+  public function testRmdirIfEmptyStopsAtRoot(): void {
+    $root = $this->testTmpDir . DIRECTORY_SEPARATOR . 'root';
+    $outside = $this->testTmpDir . DIRECTORY_SEPARATOR . 'outside';
+    File::mkdir($root . DIRECTORY_SEPARATOR . self::nativePath('a/b'));
+    File::mkdir($outside);
+
+    File::rmdirIfEmpty($root . DIRECTORY_SEPARATOR . self::nativePath('a/b'), $root);
+    File::rmdirIfEmpty($outside, $root);
+
+    $this->assertDirectoryDoesNotExist($root . DIRECTORY_SEPARATOR . 'a');
+    $this->assertDirectoryExists($root);
+    $this->assertDirectoryExists($outside);
+  }
+
+  public function testRmdirIfEmptyRelativeRoot(): void {
+    $current_dir = getcwd();
+    $this->assertIsString($current_dir, 'Failed to get current working directory');
+    File::mkdir($this->testTmpDir . DIRECTORY_SEPARATOR . 'empty');
+
+    chdir($this->testTmpDir);
+    File::rmdirIfEmpty('empty', '.');
+    chdir($current_dir);
+
+    $this->assertDirectoryDoesNotExist($this->testTmpDir . DIRECTORY_SEPARATOR . 'empty');
+    $this->assertDirectoryExists($this->testTmpDir);
+  }
+
+  public function testRenameInDirThroughSymlinkedParent(): void {
+    $work = $this->testTmpDir . DIRECTORY_SEPARATOR . 'work';
+    $outside = $this->testTmpDir . DIRECTORY_SEPARATOR . 'outside';
+    $this->createFiles($this->testTmpDir, ['work/foo.txt' => 'foo', 'outside/keep.txt' => 'keep']);
+    $this->createSymlink($work . DIRECTORY_SEPARATOR . 'link', self::nativePath('../outside'));
+
+    try {
+      File::renameInDir($work, 'foo.txt', 'link/escaped.txt');
+      $this->fail('A new path through a symlink to outside the directory throws.');
+    }
+    catch (FileException $file_exception) {
+      $this->assertStringContainsString('the new path is outside', $file_exception->getMessage());
+    }
+
+    $this->assertFileExists($work . DIRECTORY_SEPARATOR . 'foo.txt');
+    $this->assertFileDoesNotExist($outside . DIRECTORY_SEPARATOR . 'escaped.txt');
+  }
+
+  public function testRenameInDirInsideWalkedSymlink(): void {
+    $work = $this->testTmpDir . DIRECTORY_SEPARATOR . 'work';
+    $outside = $this->testTmpDir . DIRECTORY_SEPARATOR . 'outside';
+    $this->createFiles($this->testTmpDir, ['work/keep.txt' => 'keep', 'outside/foo_a.txt' => 'a']);
+    $this->createSymlink($work . DIRECTORY_SEPARATOR . 'link', self::nativePath('../outside'));
+
+    File::renameInDir($work, 'foo', 'bar');
+
+    $this->assertFileExists($outside . DIRECTORY_SEPARATOR . 'bar_a.txt');
+    $this->assertFileDoesNotExist($outside . DIRECTORY_SEPARATOR . 'foo_a.txt');
+  }
+
+  #[DataProvider('dataProviderRunWindowsCommandRejectsUnsafeValue')]
+  public function testRunWindowsCommandRejectsUnsafeValue(string $value): void {
+    $this->assertNull(self::callProtectedMethod(File::class, 'runWindowsCommand', ['dir "%FILE_DIR%"', ['FILE_DIR' => $value]]));
+  }
+
+  public static function dataProviderRunWindowsCommandRejectsUnsafeValue(): \Iterator {
+    yield 'double quote' => ['C:\\dir" & calc & "'];
+    yield 'carriage return' => ["C:\\dir\r"];
+    yield 'line feed' => ["C:\\dir\ncalc"];
+    yield 'null byte' => ["C:\\dir\0"];
   }
 
   public function testRmdirIfEmptyKeepsDirectorySymlink(): void {
