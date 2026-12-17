@@ -273,7 +273,6 @@ final class FileTest extends UnitTestCase {
 
     $path_basename = basename($path);
     $this->assertNotEmpty($path_basename);
-    assert($prefix !== '');
     $this->assertStringStartsWith($prefix, $path_basename);
 
     $path_dirname = dirname($path);
