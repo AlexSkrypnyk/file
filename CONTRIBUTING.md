@@ -71,10 +71,6 @@ composer reset
 composer install
 ```
 
-## Update the scaffold
-
-This project was generated from the [Scaffold](https://getscaffold.dev/) template. To pull the template's latest CI workflows, linting and test configuration and docs, ask Claude Code to "update scaffold". [`AGENTS.md`](AGENTS.md#updating-from-the-template) lists the steps it follows.
-
 ## Submit a change
 
 Follow these rules for every pull request:
@@ -90,3 +86,25 @@ The checks come from these workflows:
 - `Audit`, which scans the code with CodeQL and Semgrep
 
 To report a security issue, follow [`SECURITY.md`](SECURITY.md) instead of opening a pull request.
+
+## Maintain the project
+
+Only the project's maintainers need the steps in this section.
+
+### Update the scaffold
+
+This project was generated from the [Scaffold](https://getscaffold.dev/) template. To pull the template's latest CI workflows, linting and test configuration and docs, ask Claude Code to "update scaffold". [`AGENTS.md`](AGENTS.md#updating-from-the-template) lists the steps it follows.
+
+### Configure the GitHub repository
+
+To apply the Scaffold repository settings, labels, security settings and tag ruleset to this project's GitHub repository, run this command in the project's root directory:
+
+```bash
+curl -fsSL https://getscaffold.dev/install.sh | bash -s -- github --no-github-ruleset
+```
+
+The command needs [GitHub CLI](https://cli.github.com) and a GitHub token in `SCAFFOLD_GITHUB_TOKEN`. The [GitHub repository setup](https://getscaffold.dev/github) page lists the permissions the token needs.
+
+Keep `--no-github-ruleset`. The `main` ruleset requires the Codecov checks, and rebuilding it with this command keeps GitHub Actions checks only.
+
+After you configure the repository, follow [Harden your project](https://getscaffold.dev/harden) for the security steps that only the project's owner can take, such as earning the OpenSSF Best Practices badge.
