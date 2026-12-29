@@ -256,9 +256,9 @@ class File {
     try {
       static::dir($directory);
     }
-    catch (FileException) {
+    catch (FileException $fileException) {
       if (static::exists($directory) && is_file($directory)) {
-        throw new FileException(sprintf('Cannot create directory "%s": path exists and is a file.', $directory));
+        throw new FileException(sprintf('Cannot create directory "%s": path exists and is a file.', $directory), previous: $fileException);
       }
 
       try {
